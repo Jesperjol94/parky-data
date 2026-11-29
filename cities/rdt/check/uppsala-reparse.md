@@ -1,6 +1,6 @@
 # Uppsala: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-28. 2552 segments: 2552 with a text, 0 without a cached text, 0 fetch errors.
+Run 2026-11-29. 2552 segments: 2552 with a text, 0 without a cached text, 0 fetch errors.
 Fully read 2541, partly read 11. Verified equal 1766, filled from text 7, text stricter 0, disputed 0, expired 0, text without rules 755, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |

@@ -1,11 +1,7 @@
 # Köping: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-28. 289 segments: 289 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 286, partly read 3. Verified equal 241, filled from text 3, text stricter 0, disputed 0, expired 0, text without rules 41, multi-part texts (not compared) 0.
+Run 2026-11-29. 289 segments: 289 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 286, partly read 3. Verified equal 244, filled from text 0, text stricter 0, disputed 0, expired 0, text without rules 42, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
-| 1983 2010-00295 | Polisgatan | uncertain → permitted | filled from text |
-| 1983 2013-00070 | Järnvägsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":10080}]} | filled from text |
-| 1983 2015-00065 | Ringvägen | uncertain → {"l":[{"a":0,"b":1440,"max":180}]} | filled from text |
-| 1983 2015-00093 | Ringvägen | uncertain → {"l":[{"a":0,"b":1440,"max":30}]} | filled from text |
