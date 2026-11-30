@@ -2260,3 +2260,10 @@ test('sweep findings batch 12: old decision forms, seasons per paragraph, slips 
   r = parseRegulation(wrap('1 § På Smedsvägen i Växjö får fordon parkeras högst 24 timmar i följd, Gäller vardagar kl 07.00 - 16.00.'));
   assert.equal(r.reserved, false);
 });
+
+test('the verb said twice around the hours: "får fordon, mellan kl 07:00 och 16:00 vardagar …, med reservation för skolbuss får inte fordon stannas eller parkeras" (Värmdö Viks skolväg)', () => {
+  const r = parseRegulation(wrap('På rosamarkerade sträckor enligt kartbild, på Viks Skolväg mellan anslutningen med Näverängsvägen och anslutningen med Svarta Backen får fordon, mellan kl 07:00 och 16:00 vardagar utom dag före sön- och/eller helgdag, med reservation för skolbuss får inte fordon stannas eller parkeras.'));
+  assert.deepEqual(r.bans, [{ dt: ['vardag'], a: 420, b: 960 }]);
+  assert.deepEqual(r.unread, []);
+  assert.equal(r.reserved, false);
+});

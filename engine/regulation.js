@@ -33,6 +33,9 @@ export function ruleText(body) {
   // Falun: "… får fordon, med avvikelse från <area ban>, parkeras under högst 7 dygn i följd … Tillåtelsen gäller udda veckor": the permission holds every
   // other week, so the ban it deviates from holds in the weeks between (sweep findings batch 9: Hyttgatan's two sides were open every week)
   if (/får fordon,? med avvikelse från [^.]*?parkeras/i.test(t)) t = t.replace(/\.?\s*Tillåtelsen gäller (udda|jämna) veckor\.?(?=\s|$)/gi, (z, par) => `. Parkering är dock förbjuden. Förbudet gäller ${par.toLowerCase() === 'udda' ? 'jämna' : 'udda'} veckor.`);
+  // the verb said twice around the hours: "… får fordon, mellan kl 07:00 och 16:00 vardagar utom dag före sön- och helgdag, med reservation för skolbuss får inte fordon
+  // stannas eller parkeras." (Värmdö Viks skolväg: unread, so the register's all-day ban stood; the exemption for one kind of vehicle leaves the ban standing for cars)
+  t = t.replace(/\bfår fordon,\s+((?:mellan |under tiden )?(?:kl\.?|klockan)?\s*\d{1,2}[.:]\d{2}[^.,]{3,120}?),\s+(?:med (?:reservation|undantag) för [^.,]{3,60}?\s+)?får (?:inte|ej) fordon (stannas eller parkeras|parkeras)(?=[\s.])/gi, 'får fordon inte $2 $1');
   // "får enbart personbil klass II parkera under högst 24 timmar i föjd", "enbart peronbil klass I parkera under högst 24 h i följd" (Ängelholm, Hässleholm:
   // the sentence with the limit was unread, so a motorhome bay showed as open and a car park had no limit; sweep findings batch 9)
   t = t.replace(/\bperonbil\b/g, 'personbil').replace(/\bi föjd\b/g, 'i följd').replace(/\b(under högst \d{1,2}) h(?= i följd)/g, '$1 tim').replace(/(?<=\. )(?:På|Inom) [^.]{3,80}? får enbart personbil(?:ar)? klass (?:II|I|1|2) parkera under högst (\d{1,2} (?:tim\w*|dygn)) i följd\b/g, 'Tillåtelsen gäller dock högst $1 i följd') /* the same place named a second time for its limit: one place, not two */

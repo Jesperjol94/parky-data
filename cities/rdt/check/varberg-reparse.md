@@ -1,7 +1,7 @@
 # Varberg: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-29. 751 segments: 751 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 748, partly read 3. Verified equal 719, filled from text 22, text stricter 0, disputed 0, expired 0, text without rules 2, multi-part texts (not compared) 0.
+Run 2026-11-30. 751 segments: 751 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 747, partly read 3. Verified equal 718, filled from text 22, text stricter 0, disputed 0, expired 1, text without rules 2, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -27,3 +27,4 @@ Fully read 748, partly read 3. Verified equal 719, filled from text 22, text str
 | 1383 2016-00342 | Ringvägen | uncertain → {"f":[{"a":120,"b":360}],"l":[{"a":0,"b":1440,"max":480}]} | filled from text |
 | 1383 2017-00073 | Eskilsgatan | uncertain → {"f":[{"w":1,"nw":1,"a":540,"b":660,"m":[[3,1],[11,30]]}]} | filled from text |
 | 1383 2019-00052 | Slottsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":1440}]} | filled from text |
+| 1383 2026-00146 | Drottninggatan | expired 2026-11-30 | now uncertain |
