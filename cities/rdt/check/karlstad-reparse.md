@@ -1,7 +1,7 @@
 # Karlstad: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-30. 1656 segments: 1656 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 1638, partly read 10. Verified equal 1244, filled from text 10, text stricter 0, disputed 0, expired 8, text without rules 375, multi-part texts (not compared) 0.
+Run 2026-12-01. 1648 segments: 1648 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 1637, partly read 10. Verified equal 1243, filled from text 10, text stricter 0, disputed 0, expired 1, text without rules 378, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -15,11 +15,4 @@ Fully read 1638, partly read 10. Verified equal 1244, filled from text 10, text 
 | 1780 2023-00140 | änden av anslutningsväg från Fällevägen | uncertain → {"l":[{"dt":["vardag"],"a":0,"b":1440,"max":1440}],"v":"rörelsehindrade"} | filled from text |
 | 1780 2023-00176 | Kanikenäsgatan | uncertain → {"f":[{"w":5,"a":480,"b":600,"p":"even"}]} | filled from text |
 | 1780 2025-00040 | Hedjämnan | uncertain → {"l":[{"dt":["vardag"],"a":0,"b":1440,"max":1440}]} | filled from text |
-| 1780 2026-246 | Norra Allén | expired 2026-11-29 | already uncertain |
-| 1780 2026-246 | Norra Allén | expired 2026-11-29 | already uncertain |
-| 1780 2026-00094 | Lagmansgatan | expired 2026-11-29 | now uncertain |
-| 1780 2026-00095 | Norra allén | expired 2026-11-29 | now uncertain |
-| 1780 2026-00095 | Norra allén | expired 2026-11-29 | now uncertain |
-| 1780 2026-00095 | Norra allén | expired 2026-11-29 | now uncertain |
-| 1780 2026-00105 | Länsmansgatan | expired 2026-11-29 | now uncertain |
-| 1780 2026-00106 | Rådmansgatan | expired 2026-11-29 | now uncertain |
+| 1780 2026-175 | Malmtorgsgatan | expired 2026-11-30 | now uncertain |

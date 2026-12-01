@@ -1,7 +1,7 @@
 # Sigtuna: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-29. 942 segments: 942 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 935, partly read 7. Verified equal 907, filled from text 24, text stricter 0, disputed 0, expired 0, text without rules 1, multi-part texts (not compared) 2.
+Run 2026-12-01. 942 segments: 942 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 933, partly read 7. Verified equal 905, filled from text 24, text stricter 0, disputed 0, expired 2, text without rules 1, multi-part texts (not compared) 2.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -28,4 +28,6 @@ Fully read 935, partly read 7. Verified equal 907, filled from text 24, text str
 | 0191 2023-00014 | Fysingen naturreservat | uncertain → {"l":[{"a":0,"b":1440,"max":720}],"v":"rörelsehindrade"} | filled from text |
 | 0191 2024-00118 | Neptunusbacken | uncertain → {"f":[{"w":3,"a":360,"b":720,"m":[[11,1],[4,30]]}],"l":[{"dt":["vardag"],"a":360,"b":1440,"max":240}]} | filled from text |
 | 0191 2025-00049 | Prästgatan | uncertain → {"l":[{"dt":["vardag"],"a":480,"b":1080,"max":240},{"dt":["fore"],"a":480,"b":1080,"max":240}]} | filled from text |
+| 0191 2025-00053 | Torggränd | expired 2026-12-01 | now uncertain |
 | 0191 2026-00017 | Pilsbovägen | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":240},{"dt":["fore"],"a":540,"b":1080,"max":240}]} | filled from text |
+| 0191 2026-00023 | Uppsalavägen | expired 2026-12-01 | now uncertain |

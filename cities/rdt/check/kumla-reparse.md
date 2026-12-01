@@ -1,7 +1,7 @@
 # Kumla: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-30. 237 segments: 237 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 237, partly read 0. Verified equal 222, filled from text 7, text stricter 0, disputed 0, expired 0, text without rules 8, multi-part texts (not compared) 0.
+Run 2026-12-01. 237 segments: 237 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 236, partly read 0. Verified equal 221, filled from text 7, text stricter 0, disputed 0, expired 1, text without rules 8, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -12,3 +12,4 @@ Fully read 237, partly read 0. Verified equal 222, filled from text 7, text stri
 | 1881 2015-00036 | Smedsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":240}]} | filled from text |
 | 1881 2015-00037 | Flinkagatan | uncertain → {"l":[{"a":0,"b":1440,"max":240}]} | filled from text |
 | 1881 2016-00018 | Parkgatan | uncertain → {"l":[{"a":480,"b":1200,"max":360}]} | filled from text |
+| 1881 2026-00013 | Vargavrågatan | expired 2026-12-01 | now uncertain |
