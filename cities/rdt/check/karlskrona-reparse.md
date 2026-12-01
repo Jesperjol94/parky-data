@@ -1,6 +1,6 @@
 # Karlskrona: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-11-30. 1542 segments: 1542 with a text, 0 without a cached text, 0 fetch errors.
+Run 2026-12-01. 1542 segments: 1542 with a text, 0 without a cached text, 0 fetch errors.
 Fully read 1523, partly read 18. Verified equal 1471, filled from text 12, text stricter 0, disputed 0, expired 1, text without rules 27, multi-part texts (not compared) 4.
 
 | Citation | Street | Change | Note |

@@ -14,7 +14,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o; };
-import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit } from './rdt-lib.mjs';
+import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable } from './rdt-lib.mjs';
 const MONTH_NAME = /\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/i;
 import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, expired, ruleText, samePlaceExceptions, outsideHours, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, complement } from '../engine/regulation.js';
 
@@ -111,6 +111,8 @@ for (const row of idx.cities) {
   for (const l of zlib.gunzipSync(fs.readFileSync(cacheFile)).toString().split('\n')) if (l) { const r = JSON.parse(l); texts.set(r.c, r); }
   const file = path.join(dir, `${row.id}.json`);
   const c = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // the municipality's tariff regulation, when one text in force states its named tariffs (tariffsFromText); two such texts: none is used
+  let tariffs = null; { let n = 0; for (const rec of texts.values()) { if (!rec.body || rec.err || expired(rec, today)) continue; const t = tariffsFromText(ruleText(rec.body) || ''); if (t) { tariffs = t; n++; } } if (n !== 1) tariffs = null; }
   const st = { segs: c.segments.length, withText: 0, noText: 0, err: 0, expired: 0, fullyRead: 0, partlyRead: 0, uFilled: 0, verified: 0, strictened: 0, disputed: 0, uStill: 0, textNoRule: 0, multi: 0 };
   const lines = [];
   let changed = 0;
@@ -172,7 +174,7 @@ for (const row of idx.cities) {
       if (sbHit && s.f && s.f.some((w) => !w.ov) && !s.sb) { s.sb = 1; changed++; st.sbSet = (st.sbSet || 0) + 1; }
       if (s.sb && !sbHit) { delete s.sb; changed++; st.sbCleared = (st.sbCleared || 0) + 1; } // a parking ban the register marked as a stopping ban (QA 8 Nov: Kiruna, Linköping, Upplands Väsby, Karlstad)
     }
-    if (!parsed.has(s.c)) parsed.set(s.c, { r: ((r) => { r.feeWindows = weekdaysAsDayTypes(r.feeWindows); return r; })(parseRegulation(rec.body)), multi: multiPart(rec.body) || ruleSets.get(s.c) > 1 });
+    if (!parsed.has(s.c)) parsed.set(s.c, { r: ((r) => { r.feeWindows = feeWeekdayAsDayType(weekdaysAsDayTypes(r.feeWindows), r.bans, r.allowOnly); return r; })(parseRegulation(rec.body)), multi: multiPart(rec.body) || ruleSets.get(s.c) > 1 });
     const { r, multi } = parsed.get(s.c);
     const full = r.unread.length === 0 && ruleText(rec.body);
     // the text has a time limit whose length it never states ("Tidsbegränsningen gäller vardag … 08.00 - 16.00"): only the sign knows,
@@ -182,7 +184,7 @@ for (const row of idx.cities) {
     // the text gives the fee hours (owner 24 Oct: Norrköping Torggatan/Fleminggatan said "fee" on a Saturday night).
     // The hours become a fee entry with an unknown price (null = "see the sign"), free outside them: <kommun>999*100+n.
     if (APPLY && emptyFeeTable(c.taxa, s.t)) { s.t = null; s.fu = 1; changed++; st.emptyFeeTable = (st.emptyFeeTable || 0) + 1; } // a fee table without hours: "fee – see the sign", in the text's fee hours when it gives them (next rule)
-    if (r.feeWindows && (s.t == null || Math.floor(s.t / 100) === +c.kommunkod * 1000 + 999) && s.fu && APPLY && !r.unread.some((u) => /avgift|taxa/i.test(u)) && rec.body.split(/\.\s+/).filter((x) => /^\s*(?:\d+ §\s*)?avgift/i.test(x) && /(?:klockan|kl\.?)\s*\d/i.test(x)).length <= 1) { // one fee rule in the text, even for several stretches
+    if (r.feeWindows && (s.t == null || Math.floor(s.t / 100) === +c.kommunkod * 1000 + 999) && s.fu && APPLY && !r.unread.some((u) => /avgift|taxa/i.test(u)) && feeHourSentences(rec.body) <= 1) { // one fee rule in the text, even for several stretches
       const fws2 = r.feeWindows.filter((w) => !w.w && !w.p && !w.dm && !w.nw && !w.dd && !w.wk).flatMap((w) => (w.a < w.b ? [w] : [{ ...w, b: 1440 }, { ...w, a: 0 }]));
       const periods = fws2.map((w) => clean({ days: w.dt || ['vardag', 'fore', 'helgdag'], start: w.a, end: w.b, price: 0, m: w.m })).map((p) => ({ ...p, price: null }));
       if (periods.length && fws2.length >= r.feeWindows.length) {
@@ -191,6 +193,24 @@ for (const row of idx.cities) {
         let id = Object.keys(c.taxa).map(Number).find((k) => Math.floor(k / 100) === b0 && JSON.stringify(c.taxa[k].periods) === sig);
         if (!id) { let n = 1; while (c.taxa[b0 * 100 + n]) n++; id = b0 * 100 + n; c.taxa[id] = { periods, label: 'Taxa enligt skylten', otherTime: 0 }; }
         if (s.t !== id) { s.t = id; changed++; st.feeHoursSign = (st.feeHoursSign || 0) + 1; } // also re-derived when an earlier run's "see the sign" entry no longer matches the text (QA 13 Nov round 22: Nacka Tor Boijes gata)
+      }
+    }
+    // The municipality's own tariff regulation states the named tariff's rate ("Taxa gul: 6 kronor/timma klockan 08.00 - 18.00 vardag utom dag före sön- och helgdag,
+    // 2 kronor/timma övrig tid, max 40 kronor/dygn") and the street's text names that tariff ("Avgiften enligt taxa Gul eller boendekort"): the tariff is the line's
+    // fee table, whole when the text gives no fee hours of its own or says the fee holds on every day ("Avgiftsplikten gäller vardag samt sön- och helgdag"), and cut
+    // to the text's fee hours when it gives them. Not for grey lines, bays, a text whose fee sentence is unread, or fee days that leave a day type out (sweep
+    // findings batch 13: Mölndal's "taxa gul" streets were free in the evening, at night and on Sundays; "taxa övrigt" and "taxa röd" were "fee – see the sign")
+    if (APPLY && tariffs && !s.u && !s.v && !r.unread.some((u) => /avgift|taxa/i.test(u)) && !r.reserved && !r.purpose.length) {
+      const rule = ruleText(rec.body) || '', tf = tariffs[tariffNameInText(rule)], fd = feeDaysOnly(rule);
+      const sameW = (x, y) => x.length === y.length && x.every((w, i) => JSON.stringify([w.dt || null, w.a, w.b]) === JSON.stringify([y[i].dt || null, y[i].a, y[i].b]));
+      const limitHours = r.feeWindows && r.limits.length && sameW(r.feeWindows, r.limits) && !feeHourSentences(rec.body); // the "fee hours" are only the limit's ("Villkoret gäller vardag … 07.00 - 18.00" after "högst 2 timmar"): the fee itself has no hours in the text, the tariff's hold (independent check, 1 Dec: Mölndal Toltorpsgatan)
+      const wins = fd ? (fd.length === 3 ? [] : null) : (limitHours ? [] : (r.feeWindows || []));
+      const tb = tf && wins && tariffTable(tf, wins);
+      if (tb) {
+        const b0 = +c.kommunkod * 1000 + 998, sig = JSON.stringify(tb); c.taxa ||= {};
+        let id = Object.keys(c.taxa).map(Number).find((k) => Math.floor(k / 100) === b0 && JSON.stringify(c.taxa[k]) === sig);
+        if (!id) { let n = 1; while (c.taxa[b0 * 100 + n]) n++; id = b0 * 100 + n; c.taxa[id] = tb; }
+        if (s.t !== id || s.fu || s.pv) { s.t = id; delete s.fu; delete s.pv; changed++; st.tariff = (st.tariff || 0) + 1; }
       }
     }
     // (the block above runs before the fully-read gate: one unread sentence about something else must not keep the fee around the clock, QA 8 Nov: Sundbyberg, Östersund, Nacka)
@@ -260,6 +280,7 @@ for (const row of idx.cities) {
         const sig = JSON.stringify(periods);
         let id = Object.keys(c.taxa).map(Number).find((k) => Math.floor(k / 100) === b0 && JSON.stringify(c.taxa[k].periods) === sig);
         if (!id) { let n = 1; while (c.taxa[b0 * 100 + n]) n++; id = b0 * 100 + n; c.taxa[id] = clean({ periods, label: base.label, dayCap: base.dayCap }); } // keep the day cap (QA 27 Oct: Orust)
+        else if (base.dayCap != null && c.taxa[id].dayCap == null) { c.taxa[id].dayCap = base.dayCap; changed++; st.dayCapKept = (st.dayCapKept || 0) + 1; } // an entry derived before the cap was carried over (Ystad "20 kr/dygn", Skövde "högst 40 kr/dygn": shown per hour without the cap)
         if (s.t !== id) { s.t = id; changed++; st.feeHours = (st.feeHours || 0) + 1; }
       }
     }

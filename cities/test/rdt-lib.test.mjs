@@ -271,3 +271,65 @@ test('a fee table without periods is "fee – see the sign", not free (Kalmar Bj
   assert.equal(emptyFeeTable(taxa, 880001), false);
   assert.equal(emptyFeeTable(taxa, 0), false); assert.equal(emptyFeeTable(taxa, null), false);
 });
+
+test('fee-hour sentences are counted per paragraph, also when a paragraph has lost its full stop (Vaxholm Rådhusgatan)', async () => {
+  const { feeHourSentences } = await import('../rdt-lib.mjs');
+  const body = '3 § För parkering på Rådhusgatans nordvästra sida ska\navgift erläggas årligen under perioden 1 juni - 31 augusti.\n\n4 § Avgiftsplikten gäller vardagar utom vardag före sön- och helgdag mellan klockan 8 och\n18 och vardagar före sön- och helgdag mellan klockan 8 och 15.\n\n5 § Avgiften är enligt taxa A\n\n6 § Fordon får dock inte parkeras onsdag mellan klockan 0 och klockan 8 under perioden 1\nnovember - 15 maj.';
+  assert.equal(feeHourSentences(body), 1); // the cleaning ban's hours in 6 § are not a second fee rule
+  assert.equal(feeHourSentences('2 § Avgiftsplikten gäller vardag klockan 08.00 - 18.00. 3 § Avgiftsplikten gäller sön- och helgdag klockan 10.00 - 14.00.'), 2);
+});
+
+test('a fee on one named weekday is a weekday fee when the text closes the other weekdays in those hours (Nacka)', async () => {
+  const { feeWeekdayAsDayType } = await import('../rdt-lib.mjs');
+  const ban = (w, a, b) => ({ w, a, b });
+  // "får fordon inte parkeras vardag utom … 07.00 - 19.00. Parkering är dock tillåten mot avgift under onsdag klockan 07.00 - 19.00 och vardag före … 11.00 - 17.00"
+  assert.deepEqual(feeWeekdayAsDayType([{ w: 3, a: 420, b: 1140 }, { dt: ['fore'], a: 660, b: 1020 }], [1, 2, 4, 5].map((w) => ban(w, 420, 1140)), []), [{ dt: ['vardag'], a: 420, b: 1140 }, { dt: ['fore'], a: 660, b: 1020 }]);
+  // "… onsdag 07–19 och vardag utom … 11–17": the other weekdays are banned 07–11 and 17–19 and charged 11–17; the inner window says nothing more
+  assert.deepEqual(feeWeekdayAsDayType([{ w: 3, a: 420, b: 1140 }, { dt: ['vardag'], a: 660, b: 1020 }], [1, 2, 4, 5].flatMap((w) => [ban(w, 420, 660), ban(w, 1020, 1140)]), []), [{ dt: ['vardag'], a: 420, b: 1140 }]);
+  // "får fordon inte parkeras. Parkering är dock tillåten under tiden tisdag klockan 07.00 - 19.00 mot avgift": allowed only then
+  assert.deepEqual(feeWeekdayAsDayType([{ w: 2, a: 420, b: 1140 }], [], [{ w: 2, a: 420, b: 1140 }]), [{ dt: ['vardag'], a: 420, b: 1140 }]);
+  // the other weekdays are open and free in those hours: the weekday window stays (and no fee table can hold it)
+  const open = [{ w: 3, a: 420, b: 1140 }];
+  assert.equal(feeWeekdayAsDayType(open, [ban(1, 420, 1140)], []), open);
+  assert.equal(feeWeekdayAsDayType(open, [], []), open);
+  // seasons and Saturdays are left alone
+  const season = [{ w: 3, a: 420, b: 1140, m: [[5, 1], [9, 30]] }]; assert.equal(feeWeekdayAsDayType(season, [1, 2, 4, 5].map((w) => ban(w, 420, 1140)), []), season);
+  assert.equal(feeWeekdayAsDayType(null, [], []), null);
+});
+
+test('a municipality\'s tariff regulation gives the named tariffs; a street text names one (Mölndal taxa gul, övrigt, röd)', async () => {
+  const { tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable } = await import('../rdt-lib.mjs');
+  const t = tariffsFromText('På anvisade platser där avgift ska erläggas för parkering ska avgift erläggas enligt följande taxor.\n\nTaxa röd: 10 kronor/timma hela dygnet. Taxa gul: 6 kronor/timma klockan 08.00 -\n18.00 vardag utom dag före sön- och helgdag, 2 kronor/timma övrig tid, max 40\nkronor/dygn. Taxa övrigt: 2 kronor/timma hela dygnet, max 30 kronor/dygn.');
+  assert.deepEqual(t.gul, { periods: [{ days: ['vardag'], start: 480, end: 1080, price: 6 }], otherTime: 2, dayCap: 40, label: '6 kr/tim, övrig tid 2 kr/tim, högst 40 kr/dygn' });
+  assert.deepEqual(t['övrig'], { periods: [{ days: ['vardag', 'fore', 'helgdag'], start: 0, end: 1440, price: 2 }], dayCap: 30, label: '2 kr/tim, högst 30 kr/dygn' });
+  assert.deepEqual(t['röd'].periods, [{ days: ['vardag', 'fore', 'helgdag'], start: 0, end: 1440, price: 10 }]);
+  assert.equal(tariffsFromText('På Baazgatans södra sida får fordon parkeras mot avgift. Avgift enligt taxa gul.'), null);
+  assert.equal(tariffsFromText('Taxa gul: 6 kronor/timma hela dygnet. Taxa gul: 8 kronor/timma hela dygnet.'), null); // stated twice with different rates
+  // the tariff a street text names
+  assert.equal(tariffNameInText('3 § Avgiften enligt taxa Gul eller boendekort.'), 'gul');
+  assert.equal(tariffNameInText('Avgiften är enligt taxa övrigt samt boendekort.'), 'övrig');
+  assert.equal(tariffNameInText('Avgift enligt taxa 10 kr/timma hela dygnet.'), null);
+  assert.equal(tariffNameInText('Avgift enligt taxa vardagar utom dag före sön- och helgdag mellan kl 08 och 18, 4 kr/timma.'), null);
+  assert.equal(tariffNameInText('Avgift enligt taxa 3.'), null);
+  // the fee's days in a sentence of their own
+  assert.deepEqual(feeDaysOnly('4 § … 5 § Avgiftsplikten gäller vardagar och sön- och helgdagar.'), ['vardag', 'fore', 'helgdag']);
+  assert.deepEqual(feeDaysOnly('2 § Avgift ska betalas för parkering enligt 1 §. Avgiftsplikten gäller vardag samt sön- och helgdag. 3 § Avgiften enligt taxa övrig.'), ['vardag', 'fore', 'helgdag']);
+  assert.deepEqual(feeDaysOnly('Avgiftsplikten gäller under tiden vardagar utom vardag före sön- och helgdag, vardagar före sön- och helgdag och sön- och helgdagar. Avgiften är enligt taxa övrigt.'), ['vardag', 'fore', 'helgdag']);
+  assert.deepEqual(feeDaysOnly('Avgiftsplikten gäller vardag före sön- och helgdag.'), ['fore']); // one day type only: the reparse leaves such a line as it is
+  assert.equal(feeDaysOnly('Avgiftsplikten gäller vardag klockan 08.00 - 18.00.'), null);
+  assert.equal(feeDaysOnly('Avgiftsplikten gäller under tiden 15 maj - 15 september.'), null);
+  assert.equal(feeDaysOnly('Avgiften enligt taxa Gul eller boendekort.'), null);
+  // the whole tariff, or the tariff inside the text's own fee hours
+  assert.deepEqual(tariffTable(t.gul, []), t.gul); assert.notEqual(tariffTable(t.gul, []), t.gul);
+  // "Övrig tid får fordon parkeras mot avgift" beside a 15-minute limit Mon–Fri 07–18 (Dalhemsgatan): every charged hour is the tariff's other-time rate
+  assert.deepEqual(tariffTable(t.gul, [{ dt: ['vardag'], a: 0, b: 420 }, { dt: ['vardag'], a: 1080, b: 1440 }, { dt: ['fore', 'helgdag'], a: 0, b: 1440 }]),
+    { periods: [{ days: ['vardag'], start: 0, end: 420, price: 2 }, { days: ['vardag'], start: 1080, end: 1440, price: 2 }, { days: ['fore', 'helgdag'], start: 0, end: 1440, price: 2 }], otherTime: 0, label: '2 kr/tim, högst 40 kr/dygn', dayCap: 40 });
+  // fee hours across the tariff's day rate and its other-time rate: 07–08 at 2 and 08–18 at 6 on weekdays, 2 on the other days
+  assert.deepEqual(tariffTable(t.gul, [{ a: 420, b: 1080 }]).periods, [{ days: ['vardag'], start: 420, end: 480, price: 2 }, { days: ['vardag'], start: 480, end: 1080, price: 6 }, { days: ['fore', 'helgdag'], start: 420, end: 1080, price: 2 }]);
+  assert.equal(tariffTable(t.gul, [{ a: 420, b: 1080 }]).label, '2–6 kr/tim, högst 40 kr/dygn');
+  assert.deepEqual(tariffTable(t['övrig'], [{ dt: ['vardag'], a: 420, b: 1080 }]), { periods: [{ days: ['vardag'], start: 420, end: 1080, price: 2 }], otherTime: 0, label: '2 kr/tim, högst 30 kr/dygn', dayCap: 30 });
+  // a season or a weekday on the text's fee hours: not ours to cut, the line keeps what it had
+  assert.equal(tariffTable(t.gul, [{ a: 480, b: 1080, m: [[6, 1], [8, 31]] }]), null);
+  assert.equal(tariffTable(t.gul, [{ w: 3, a: 480, b: 1080 }]), null);
+  assert.equal(tariffTable(null, []), null);
+});

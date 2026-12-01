@@ -561,6 +561,49 @@ Log:
   which a project run cannot do (no access to the register from here); Kristinehamn's "får inte fordon stanna eller parkeras" ×3 is still unread.
   Still open: 50 loose, 246 strict and 280 unsure rows with unchanged lines (about 100 of the unsure ones are the documents without text); about 155 grey regulations with a
   clear text that are not tiny.
+- 2026-12-01 batch 13 · the rows outside Stockholm whose lines had not changed since the sweep (49 loose, 245 strict, 280 unsure, about 155 grey with a clear text) listed again with each
+  text's unread sentences beside the reader's note, the groups that can still be settled read by hand (text, parse and today's line side by side, about 120 regulations) · confirmed and
+  fixed, each with a test (366 lines of 170 regulations in 12 municipalities changed; the parser reads 40 of 61,211 texts differently, none of Stockholm's 9,606):
+  (1) Mölndal's tariffs, the largest loose group left ("Avgiftsplikten gäller vardag samt sön- och helgdag" with no hours, 12 rows): the town's own tariff regulation 1481 2013-00092 states
+  them ("Taxa röd: 10 kronor/timma hela dygnet. Taxa gul: 6 kronor/timma klockan 08.00 - 18.00 vardag utom dag före sön- och helgdag, 2 kronor/timma övrig tid, max 40 kronor/dygn. Taxa
+  övrigt: 2 kronor/timma hela dygnet, max 30 kronor/dygn"). New pipeline rule in rdt-lib (`tariffsFromText`, `tariffNameInText`, `feeDaysOnly`, `tariffTable`): when one text in force in a
+  municipality states its named tariffs and a street's text names one ("Avgiften enligt taxa Gul eller boendekort"), the tariff is the line's fee table (ids <kommun>998nn): whole when the
+  text gives the fee no hours of its own or says it holds every day, cut to the text's fee hours when it gives them. 272 lines of 112 regulations: 74 "taxa gul" lines were free in the
+  evening, at night and on Sundays (now 2 kr/tim then), 198 "taxa övrigt" and "taxa röd" lines were "fee – see the sign" (now 2 and 10 kr/tim around the clock). Left as they were: fee
+  days that leave a day type out (Dalgångsgatan 2023-211, Saturdays only: a slip), rates written in the street's own text (Kronogatan 2010-00782, 2010-00615).
+  (2) the side that is closed except on the opposite side's sweeping day (37 lines of 28 regulations, banned at all hours until now): "… får fordon inte parkeras. Under tiden onsdag
+  klockan 08.00 - 16.00 får dock fordon parkeras" (Borlänge ×12, Nyköping ×4) and "Parkering är dock tillåten under tiden 4 tisdagen i månaden klockan 08.00 - 18.00" (Helsingborg ×12) are
+  read as written: allowed only then. Batch 5 left them banned on the suspicion that the form was filled in backwards; the opposite sides' own texts are the mirror image (Nyköping
+  Berzelievägen 2012-00126 "… får fordon parkeras … Parkering är dock förbjuden under tiden onsdag klockan 08.00 - 16.00", Borlänge Åmbergsgatan 2019-00141, Helsingborg Kristinegatan
+  2010-01390, Nacka Henriksdalsringen 2025-00128 beside 2025-00129), so the wording is meant. The two tests that kept the ban are changed and say so. Not read: a span of days with
+  equal hours (Borlänge Ringen 2019-00260 "tisdag - onsdag klockan 18:00 - 18:00"), a day type instead of a named day, marked bays (Karlskrona 2018-177).
+  (3) Nacka's fee on the one open weekday (30 lines of 14 regulations: "får fordon inte parkeras vardag utom … 07.00 - 19.00. Parkering är dock tillåten mot avgift under onsdag klockan
+  07.00 - 19.00 och vardag före … 11.00 - 17.00" were "fee – see the sign" at every hour of the week): fee tables hold day types, not weekdays; new `feeWeekdayAsDayType`: a fee on one
+  weekday is a weekday fee when the text bans the other weekdays in those hours. Free at night and on Sundays now.
+  (4) fee hours and seasons the text gives (18 lines): a paragraph without its full stop made the next paragraph's ban hours count as a second fee rule (`feeHourSentences`: Vaxholm
+  Rådhusgatan ×4, fee 08–18 in summer only); "Parkering är endast tillåten mot avgift under tiden …" (Ystad Industrigatan ×6 lines charged around the clock); hours without "klockan"
+  ("… högst 3 tim i följd 09.00 - 18.00", "… och mot avgift vardagar 09.00 - 18.00", "Vardag utom … 09.00 - 16.00 får fordon parkeras endast mot avgift": Kalmar Ölandsgatan, Västra
+  Vallgatan, Larmgatan, Karlskrona Stora Möllebacksgränd); "Avgiftspliken" (Vellinge Hamnvägen ×3: the fee hours were held as the only hours parking is allowed; fee every day 08–20,
+  15 May–15 Sep); "Tillåtelsen i 1 §villkoren i 2-4 §§ gäller 1 juni - 1 september" (Sotenäs Lahällevägen ×4 charged all year).
+  (5) a motorcycle bay with its own cleaning hours ("får endast tvåhjulig motorcykel och moped klass I utan sidvagn parkeras. Under tiden fredag klockan 00.00 - 06.00 får dock tvåhjulig
+  motorcykel … inte parkeras. Förbudet gäller inte … under tiden 1 juli - 31 juli"): a bay at every hour for a car (Sundbyberg ×5 were grey, three of them drawn as bans).
+  (6) derived fee tables made before the day cap was carried over get it back (30 tables in 14 municipalities whose label already says "högst N kr/dygn" or "N kr/dygn": Skövde, Örnsköldsvik,
+  Trollhättan, Järfälla, Ystad …; the app does not read `dayCap` yet, so nothing changes on screen: app side).
+  Independent check by two reviewers who saw only the texts and the old and new lines (every quote checked by machine against the text): one line of each of the 59 changed regulations
+  outside Mölndal and 21 of Mölndal's 112 drawn at random over its nine kinds of change: 77 confirmed, 3 not: Sotenäs Hästedalsvägen 1427 2025-46 (reading "Villkoren i 2 § gäller inte
+  de första 4 timmarna mot användande av parkeringsskiva" as no rule gave the fee to weekends too: taken out of the parser, test says so, data rebuilt from the last commit, the line is as
+  it was); Mölndal Toltorpsgatan 2022-10 (the first build charged "taxa övrig" only in the 2 h limit's hours: the tariff's own hours now hold when the "fee hours" are only the limit's;
+  confirmed on a second look); Vellinge Hamnvägen (the free first hour, which neither the old nor the new line can hold: confirmed on the changed fields when asked). Nothing unconfirmed is in.
+  Read and left: Söderhamn's "Efter anvisad parkeringstid finns möjlighet att förlänga mot en avgift" ×5 and Sotenäs 2025-46 (free first hours: the line format has none, app side);
+  Orust's "3 § Övrig tid får endast personbil klass I parkeras mot avgift" beside "Avgiftsplikten gäller under tiden 15 maj - 15 september" ×4 (whether "övrig tid" is the other hours or
+  the other months is not in the text); Falun Mormorsgatan's two sides "Tidsbegränsningen gäller udda veckor" / "jämna veckor" (probably the permission's weeks: not settled); Sotenäs
+  Badholmsvägen 2025-41 and Tanum Resövägen 2024-43 (one-off wordings); Kalmar's residents' places ×4; Norrtälje's and Täby's multi-part texts; regulations whose line still holds a rule
+  of the regulation they replaced (Åstorp ×2, Växjö ×2, Vellinge, Ystad, Täby, Kristinehamn); Uddevalla's "övrig tid 2 kr/tim" in the table's label ×4; Haninge's overnight fee windows ×7
+  (the 00–06 piece on Mondays comes from splitting at midnight: needs a day-shift in the fee table, app side); the seasonal permissions with nothing said about the rest of the year
+  (Sotenäs ×9, Tanum ×9, Båstad ×2: cannot be settled from the text, do not read again).
+  Still open: 41 loose, 207 strict and 277 unsure rows with unchanged lines (about 100 of the unsure ones are the documents without text); about 150 grey regulations with a clear text
+  that are not tiny. What is left is single wordings and the classes written up above as app side or not settled; the next batch should take the replaced-regulation leftovers (read the
+  repealed texts) and Norrtälje's multi-part car parks, and if neither gives a general rule, write "finished" for the files and tick the project.
 
 ### 1. [ ] The app allows more than the sign: flagged lines
 The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:

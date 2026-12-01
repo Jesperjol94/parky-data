@@ -302,3 +302,111 @@ export function emptyFeeTable(taxa, t) {
   const e = t && taxa ? taxa[t] : null;
   return !!(e && Array.isArray(e.periods) && !e.periods.length && !e.otherTime);
 }
+
+// How many sentences of a text state fee hours ("Avgiftsplikten gäller … klockan 8 och 18"). A paragraph that ends without a full stop runs into the next one
+// ("5 § Avgiften är enligt taxa A\n\n6 § Fordon får dock inte parkeras onsdag mellan klockan 0 och klockan 8"), so a new paragraph mark ends a sentence too:
+// read as one sentence, the cleaning ban's hours counted as a second fee rule and the text's fee hours were not used (sweep findings batch 13: Vaxholm
+// Rådhusgatan ×4 charged "fee – see the sign" around the clock, all year, where the text charges 08–18 in summer).
+export function feeHourSentences(body) {
+  return String(body || '').split(/\.\s+|\s+(?=\d+\s*§\s)/).filter((x) => /^\s*(?:\d+ §\s*)?avgift/i.test(x) && /(?:klockan|kl\.?)\s*\d/i.test(x)).length;
+}
+
+// A fee on ONE named weekday ("Parkering är dock tillåten mot avgift under onsdag klockan 07.00 - 19.00") where the text closes the same hours on the other
+// weekdays (a ban Mon, Tue, Thu, Fri 07–19, or parking allowed only in the window): fee tables hold day types, not weekdays, but here the day type says the
+// same thing, because on the other days of that type no car stands there in those hours. The window becomes "vardag" with the same hours; a window the others
+// are open in is left as it is (sweep findings batch 13: Nacka's sides that are open only on the opposite side's service day, 14 regulations, were "fee – see
+// the sign" at every hour of the week). `bans` and `allowOnly` are the text's own (parseRegulation). Returns new fee windows, or the same array.
+export function feeWeekdayAsDayType(feeWindows, bans, allowOnly) {
+  if (!feeWindows || !feeWindows.some((w) => w.w)) return feeWindows;
+  const plain = (w) => Object.keys(w).every((k) => ['w', 'dt', 'a', 'b'].includes(k)) && w.a < w.b;
+  if (![...feeWindows, ...(bans || []), ...(allowOnly || [])].every(plain)) return feeWindows;
+  const on = (w, d) => (w.w ? w.w === d : !w.dt || w.dt.includes('vardag')); // weekday d (1–5) as an ordinary weekday
+  const closedOrCharged = (d, a, b, self) => { // every minute of a–b on weekday d is banned, outside the allowed-only hours, or charged by another fee window
+    const cover = [...(bans || []).filter((w) => on(w, d)), ...feeWindows.filter((w) => w !== self && !w.w && on(w, d))].map((w) => [w.a, w.b]);
+    if ((allowOnly || []).length) { let at = 0; for (const [x, y] of allowOnly.filter((w) => on(w, d)).map((w) => [w.a, w.b]).sort((p, q) => p[0] - q[0])) { if (x > at) cover.push([at, x]); at = Math.max(at, y); } if (at < 1440) cover.push([at, 1440]); }
+    let at = a; for (const [x, y] of cover.sort((p, q) => p[0] - q[0])) { if (x > at) break; at = Math.max(at, y); if (at >= b) return true; }
+    return at >= b;
+  };
+  let changed = false;
+  const out = feeWindows.map((w) => {
+    if (!w.w || w.dt || w.w > 5) return w;
+    for (let d = 1; d <= 5; d++) if (d !== w.w && !closedOrCharged(d, w.a, w.b, w)) return w;
+    changed = true; return { dt: ['vardag'], a: w.a, b: w.b };
+  });
+  if (!changed) return feeWindows;
+  const same = (x, y) => JSON.stringify(x.dt || null) === JSON.stringify(y.dt || null) && !x.w && !y.w;
+  return out.filter((w, i) => !out.some((v, j) => j !== i && same(v, w) && v.a <= w.a && v.b >= w.b && (v.a < w.a || v.b > w.b || j < i))); // a window inside another of the same days says nothing more
+}
+
+// A municipality's own tariff regulation that states each named tariff in one sentence ("Taxa röd: 10 kronor/timma hela dygnet. Taxa gul: 6 kronor/timma klockan
+// 08.00 - 18.00 vardag utom dag före sön- och helgdag, 2 kronor/timma övrig tid, max 40 kronor/dygn. Taxa övrigt: 2 kronor/timma hela dygnet, max 30 kronor/dygn.":
+// Mölndal 1481 2013-00092). Returns { gul: { periods, otherTime, dayCap, label }, … } with lower-case names ("övrigt" as "övrig"), or null. The register's own
+// table for "taxa gul" charged 08–18 only and nothing in the evening, at night or on Sundays, where the tariff charges 2 kr an hour (sweep findings batch 13).
+export function tariffsFromText(body) {
+  const b = String(body || '').replace(/\s+/g, ' ');
+  const H = String.raw`(\d{1,2})[.:](\d{2})`, KR = String.raw`(\d+(?:[.,]\d+)?) ?(?:kronor|kr)\/tim(?:ma|me|men)?`;
+  const re = new RegExp(String.raw`\bTaxa ([a-zåäö]+): ?${KR} (?:(hela dygnet)|klockan ${H} ?[-–—] ?${H} (vardag(?:ar)? utom (?:vardag|dag) före sön- och helgdag|alla dagar)(?:, ${KR} övrig tid)?)(?:, max (\d+) ?(?:kronor|kr)\/dygn)?(?=[.,;]|$)`, 'gi');
+  const out = {}; const num = (x) => parseFloat(String(x).replace(',', '.'));
+  for (const m of b.matchAll(re)) {
+    const name = m[1].toLowerCase().replace(/^övrigt$/, 'övrig'), price = num(m[2]);
+    const e = m[3] ? { periods: [{ days: [...ALL_DAYS], start: 0, end: 1440, price }] }
+      : { periods: [{ days: /^alla/i.test(m[8]) ? [...ALL_DAYS] : ['vardag'], start: +m[4] * 60 + +m[5], end: +m[6] * 60 + +m[7], price }], otherTime: m[9] ? num(m[9]) : 0 };
+    if (!m[3] && !(e.periods[0].start < e.periods[0].end)) continue;
+    if (m[10]) e.dayCap = +m[10];
+    e.label = `${price} kr/tim` + (e.otherTime ? `, övrig tid ${e.otherTime} kr/tim` : '') + (e.dayCap ? `, högst ${e.dayCap} kr/dygn` : '');
+    if (out[name] && JSON.stringify(out[name]) !== JSON.stringify(e)) return null; // the same name stated twice with different rates: not ours to choose
+    out[name] = e;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// The tariff a street regulation names by word ("Avgiften enligt taxa Gul eller boendekort", "Avgiften är enligt taxa övrigt samt boendekort"): lower case, or null.
+// Not a numbered tariff ("taxa 3") and not a rate written out in the text itself ("enligt taxa 10 kr/timma hela dygnet").
+export function tariffNameInText(rule) {
+  const names = new Set([...String(rule || '').replace(/\s+/g, ' ').matchAll(/\bavgift(?:en)?(?: är)? enligt taxa ([a-zåäö]+)(?![a-zåäö\d])/gi)].map((m) => m[1].toLowerCase().replace(/^övrigt$/, 'övrig')).filter((n) => !/^(?:enligt|för|i|på|och|som|vardag|vardagar|zon)$/.test(n)));
+  return names.size === 1 ? [...names][0] : null;
+}
+
+// "Avgiftsplikten gäller vardag samt sön- och helgdag.", "Avgiften gäller vardagar och sön- och helgdagar", "Avgiftsplikten gäller under tiden vardagar utom vardag
+// före sön- och helgdag, vardagar före sön- och helgdag och sön- och helgdagar": the fee's days in a sentence of their own, with no hours. Returns the day types the
+// sentence names (plain "vardag" is Monday–Saturday), or null when the text has no such sentence or the sentence has a clock time, a season or a weekday.
+export function feeDaysOnly(rule) {
+  const m = String(rule || '').replace(/\s+/g, ' ').match(/(?:^|[.§] ?)\s*Avgift(?:splikten|en) gäller (?:under tiden )?((?:vardag|dag|sön|helg)[^.]*?)\.(?:\s|$)/i);
+  if (!m || /\d|klockan|\bkl\b|måndag|tisdag|onsdag|torsdag|fredag|lördag|(?<!och )\bsöndag(?!ar och helgdag)|\bmot\b|högst/i.test(m[1])) return null;
+  let x = m[1].toLowerCase(); const days = new Set();
+  x = x.replace(/vardag(?:ar)? utom (?:vardag|dag) före sön- och helgdag(?:ar)?/g, () => { days.add('vardag'); return ' '; });
+  x = x.replace(/(?:vardag|dag)(?:ar)? före sön- och helgdag(?:ar)?/g, () => { days.add('fore'); return ' '; });
+  x = x.replace(/sön- och helgdag(?:ar)?|söndag(?:ar)?(?:,| och) helgdag(?:ar)?/g, () => { days.add('helgdag'); return ' '; });
+  x = x.replace(/vardag(?:ar)?/g, () => { days.add('vardag'); days.add('fore'); return ' '; });
+  if (/[a-zåäö]{2,}/.test(x.replace(/\b(?:och|samt|eller)\b/g, ' '))) return null; // a word that is no day type: not this sentence
+  return ALL_DAYS.filter((d) => days.has(d));
+}
+
+// A named tariff as the fee table of one line: the whole tariff, or — when the text gives the fee's own hours — the tariff inside those hours and free outside
+// them. `windows` are fee windows with day types and hours only (overnight allowed); returns null for anything else (a season, a weekday), so the line keeps
+// what it had.
+export function tariffTable(tariff, windows) {
+  if (!tariff) return null;
+  if (!windows || !windows.length) return JSON.parse(JSON.stringify(tariff));
+  if (!windows.every((w) => Object.keys(w).every((k) => ['dt', 'a', 'b'].includes(k)) && w.a != null && w.b != null && w.a !== w.b)) return null;
+  const pieces = [];
+  for (const d of ALL_DAYS) {
+    const ivs = windows.filter((w) => !w.dt || w.dt.includes(d)).flatMap((w) => (w.a < w.b ? [[w.a, w.b]] : [[w.a, 1440], [0, w.b]])).filter(([a, b]) => a < b).sort((p, q) => p[0] - q[0]);
+    const cuts = [...new Set(tariff.periods.filter((p) => p.days.includes(d)).flatMap((p) => [p.start, p.end]))];
+    let at = -1;
+    for (const [a0, b] of ivs) {
+      const a = Math.max(a0, at); if (a >= b) continue; at = b; // overlapping windows count once
+      const marks = [a, ...cuts.filter((c) => c > a && c < b).sort((p, q) => p - q), b];
+      for (let i = 0; i + 1 < marks.length; i++) {
+        const p = tariff.periods.find((q) => q.days.includes(d) && marks[i] >= q.start && marks[i] < q.end), price = p ? p.price : (tariff.otherTime || 0);
+        if (price) pieces.push({ d, start: marks[i], end: marks[i + 1], price });
+      }
+    }
+  }
+  if (!pieces.length) return null;
+  const by = new Map(); for (const p of pieces) { const k = `${p.start}-${p.end}-${p.price}`; if (!by.has(k)) by.set(k, { days: [], start: p.start, end: p.end, price: p.price }); by.get(k).days.push(p.d); }
+  const prices = [...new Set(pieces.map((p) => p.price))].sort((x, y) => x - y);
+  const out = { periods: [...by.values()], otherTime: 0, label: (prices.length === 1 ? `${prices[0]} kr/tim` : `${prices[0]}–${prices[prices.length - 1]} kr/tim`) + (tariff.dayCap ? `, högst ${tariff.dayCap} kr/dygn` : '') };
+  if (tariff.dayCap) out.dayCap = tariff.dayCap;
+  return out;
+}

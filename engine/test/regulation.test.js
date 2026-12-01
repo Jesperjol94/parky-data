@@ -674,8 +674,9 @@ test('QA 8 Nov round 5: "Parkering är dock tillåten <hours>" after a ban, seas
   const d = parseRegulation('följande. På Gustav III:s boulevard får fordon parkeras mot avgift.\n\nParkering är dock förbjuden fredag klockan 10.00 - 14.00 udda veckor under augusti -\njuni.');
   assert.deepEqual(d.bans, [{ w: 5, a: 600, b: 840, m: [[8, 1], [6, 30]], p: 'odd' }]);
 });
-test('QA 8 Nov round 5: an exception on "4 tisdagen i månaden" leaves the all-day ban (allowed-only hours stay plain)', () => {
-  assert.deepEqual(parseRegulation('följande. På Rosenbergsgatans sydvästra sida får fordon inte parkeras. Parkering är dock tillåten under tiden 4 tisdagen i månaden klockan 08.00 - 18.00.').bans, [{ a: 0, b: 1440 }]);
+test('an exception on "4 tisdagen i månaden" opens the banned side on that day only (changed 1 Dec, sweep findings batch 13: until then the all-day ban was kept, on the suspicion that the form was filled in backwards; the opposite sides\' own mirror-image texts show it is meant)', () => {
+  const r = parseRegulation('följande. På Rosenbergsgatans sydvästra sida får fordon inte parkeras. Parkering är dock tillåten under tiden 4 tisdagen i månaden klockan 08.00 - 18.00.');
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 2, nw: 4, a: 480, b: 1080 }]); assert.equal(r.otherAllowed, false); assert.deepEqual(r.unread, []);
 });
 test('QA 8 Nov round 6: "vardagar 07.00 till 17.00 utom dag före …", heavy subject with the word lost', () => {
   assert.deepEqual(parseRegulation('följande. 1 § På Stenhamraskolans vändplan får fordon inte parkeras. 2 § Förbudet gäller vardagar 07.00 till 17.00 utom dag före sön- och helgdag.').bans, [{ dt: ['vardag'], a: 420, b: 1020 }]);
@@ -1073,9 +1074,9 @@ test('"<days> klockan 09.00 – 18.00 gäller dock tillåtelsen att parkera mot 
   assert.deepEqual(r.feeWindows, [{ dt: ['vardag'], a: 540, b: 1080 }]); assert.deepEqual(r.limits, []); assert.deepEqual(r.unread, []);
 });
 
-test('"får fordon inte parkeras Under tiden 4:e tisdagen … får dock fordon parkeras" with the full stop lost: the ban holds all the time, not only in the exception\'s hours (QA 17 Nov round 32: Helsingborg Kurirgatan)', () => {
+test('"får fordon inte parkeras Under tiden 4:e tisdagen … får dock fordon parkeras" with the full stop lost: the ban holds outside the exception\'s hours, never only in them (QA 17 Nov round 32: Helsingborg Kurirgatan)', () => {
   const r = parseRegulation(wrap('På Kurirgatans västra sida enligt kartbild får fordon inte parkeras Under tiden 4:e tisdagen i månaden klockan 08.00 - 18.00 får dock fordon parkeras.'));
-  assert.deepEqual(r.bans, [{ a: 0, b: 1440 }]); assert.deepEqual(r.unread, []);
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 2, nw: 4, a: 480, b: 1080 }]); assert.deepEqual(r.unread, []); // the side is closed except on that day (changed 1 Dec, sweep findings batch 13; before: the all-day ban with no exception)
   const r2 = parseRegulation(wrap('På Allévägens södra sida enligt kartbild får fordon inte parkeras Förbudet gäller inte buss i linjetrafik.'));
   assert.deepEqual(r2.bans, [{ a: 0, b: 1440 }]);
 });
@@ -2266,4 +2267,61 @@ test('the verb said twice around the hours: "får fordon, mellan kl 07:00 och 16
   assert.deepEqual(r.bans, [{ dt: ['vardag'], a: 420, b: 960 }]);
   assert.deepEqual(r.unread, []);
   assert.equal(r.reserved, false);
+});
+
+test('sweep findings batch 13: the side that is closed except on the opposite side\'s sweeping day ("Under tiden onsdag klockan 08.00 - 16.00 får dock fordon parkeras")', () => {
+  // Nyköping Berzelievägen, west side (the east side's own text is the mirror image: "… får fordon parkeras … Parkering är dock förbjuden under tiden onsdag klockan 08.00 - 16.00")
+  let r = parseRegulation(wrap('På gulmarkerad sträcka på Berzelievägens västra sida enligt kartbild får fordon inte parkeras. Under tiden onsdag och klockan 08.00 - 16.00 får dock fordon parkeras.'));
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 3, a: 480, b: 960 }]); assert.equal(r.otherAllowed, false); assert.deepEqual(r.unread, []);
+  // Borlänge Åmbergsgatan, inside the town's date-parking area
+  r = parseRegulation(wrap('På Åmbergsgatans östra gatusida mellan Per Smeds gata och Lissel Eriks gata enligt markering på kartan, får fordon, med avvikelse från Borlänge kommuns lokala trafikföreskrifter 2081 2019:00067 om datumparkering inom ett område i Borlänge kommun, inte parkeras. Förbudet ger inte rätt att stanna där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). Under tiden tisdag klockan 08.00-16.00 får dock fordon parkeras.'));
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 2, a: 480, b: 960 }]); assert.deepEqual(r.unread, []);
+  // Helsingborg: one day a month, with and without the full stop, and in a paragraph of its own
+  r = parseRegulation(wrap('På blå markerad sträcka på Kristinegatans norra sida enligt kartbild får fordon inte parkeras Under tiden 1 onsdagen i månaden klockan 08.00 - 18.00 får dock fordon parkeras.'));
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 3, nw: 1, a: 480, b: 1080 }]);
+  r = parseRegulation(wrap('1 § På Gasverksgatans östra sida får fordon inte parkeras. 2 § Parkering är dock tillåten under 3 måndagen i månaden mellan klockan 08.00 – 12.00.'));
+  assert.deepEqual(r.bans, []); assert.deepEqual(r.allowOnly, [{ w: 1, nw: 3, a: 480, b: 720 }]);
+  // not settled by the text, the ban stays whole: a span of days with no hours between ("tisdag - onsdag klockan 18:00 - 18:00", Borlänge Ringen), a day type instead of a named day, marked bays
+  r = parseRegulation(wrap('På Ringens södra gatusida enligt markering på kartan får fordon inte parkeras. Under tiden tisdag - onsdag klockan 18:00 - 18:00 får dock fordon parkeras.'));
+  assert.deepEqual(r.bans, [{ a: 0, b: 1440 }]); assert.deepEqual(r.allowOnly, []);
+  r = parseRegulation(wrap('På Ringens södra gatusida får fordon inte parkeras. Under tiden vardag klockan 08:00 - 18:00 får dock fordon parkeras.'));
+  assert.deepEqual(r.bans, [{ a: 0, b: 1440 }]);
+  r = parseRegulation(wrap('1 § På Parkgatan får fordon inte parkeras. 2 § Parkering är dock tillåten på utmärkta platser.'));
+  assert.deepEqual(r.bans, [{ a: 0, b: 1440 }]); assert.deepEqual(r.allowOnly, []);
+});
+
+test('sweep findings batch 13: hours without "klockan" (Kalmar, Karlskrona), fee-hour sentences and slips (Ystad, Sotenäs, Vellinge)', () => {
+  // Kalmar Västra Vallgatan: the Saturday limit's hours stand bare at the end of its sentence
+  let r = parseRegulation(wrap('1 § På östra sidan av Västra Vallgatan får fordon, med avvikelse från Kalmar kommuns lokala trafikföreskrifter ( 0880 2017 : 17 ) om område med förbud att parkera fordon på Kvarnholmen , parkeras. 2 § Parkering är dock tillåten under högst 3 tim i följd och mot avgift vardagar utom vardag före sön- och helgdag mellan klockan 09.00 - 18.00. 3 § På vardag före sön- och helgdag får fordon parkeras under högst 3 tim i följd 09.00 - 18.00. 4 § Avgiften är enligt Taxa 1.'));
+  assert.deepEqual(r.limits, [{ dt: ['vardag'], a: 540, b: 1080, max: 180 }, { dt: ['fore'], a: 540, b: 1080, max: 180 }]);
+  assert.deepEqual(r.feeWindows, [{ dt: ['vardag'], a: 540, b: 1080 }]); assert.deepEqual(r.unread, []);
+  // Kalmar Larmgatan: "… och mot avgift vardagar 09.00 - 18.00."
+  r = parseRegulation(wrap('1 § På östra sidan av Larmgatan får fordon parkeras. 2 § Parkering är dock tillåten under högst 3 tim i följd och mot avgift vardagar 09.00 - 18.00. 3 § På vardag före sön- och helgdag får fordon parkeras under högst 3 tim i följd 09.00 - 18.00. 4 § Avgiften är enligt Taxa 1.'));
+  assert.deepEqual(r.feeWindows, [{ dt: ['vardag', 'fore'], a: 540, b: 1080 }]); assert.deepEqual(r.unread, []);
+  // Karlskrona Stora Möllebacksgränd: the fee's hours before the permission, without "klockan"
+  r = parseRegulation(wrap('På nordöstra sidan av Stora Möllebacksgränd i Karlskrona får fordon parkeras under högst 7 dygn i följd. Vardag utom vardag före sön- och helgdag 09.00 - 16.00 får fordon parkeras endast mot avgift. Avgift enligt taxa B , blå zon.'));
+  assert.deepEqual(r.feeWindows, [{ dt: ['vardag'], a: 540, b: 960 }]); assert.deepEqual(r.limits, [{ a: 0, b: 1440, max: 10080 }]); assert.deepEqual(r.unread, []);
+  // Ystad Industrigatan: "Parkering är endast tillåten mot avgift under tiden …" is the fee's hours
+  r = parseRegulation(wrap('1 § På Industrigatan i Ystad på den särskilt anordnade parkeringsplatsen söder om gatan får fordon parkeras. 2 § Parkering är endast tillåten mot avgift under tiden vardag utom vardag före sön- och helgdag mellan klockan 09.00 – 18.00 och vardag före sön- och helgdag mellan klockan 09.00 – 15.00. 3 § Avgift enligt Taxa 3 gul biljett, alternativt 20 kronor per dygn.'));
+  assert.deepEqual(r.feeWindows, [{ dt: ['vardag'], a: 540, b: 1080 }, { dt: ['fore'], a: 540, b: 900 }]); assert.deepEqual(r.unread, []); assert.deepEqual(r.allowOnly, []);
+  // Sotenäs Lahällevägen: "och" lost between the paragraphs the season belongs to
+  r = parseRegulation(wrap('1 § På det område invid Lahällevägen i Hunnebostrand som framgår av kartan får fordon parkeras. 2 § Mellan klockan 8 och 20 gäller dock tillåtelsen i 1 § mot avgift eller högst 1 timma i följd mot användande av parkeringsskiva eller motsvarande. 3 § Avgiften i 2 § är 35 kronor per timma. 4 § Tillåtelsen i 1 §villkoren i 2-3 §§ gäller 1 juni - 1 september.'));
+  assert.deepEqual(r.feeWindows, [{ a: 480, b: 1200, m: [[6, 1], [9, 1]] }]); assert.deepEqual(r.unread, []);
+  // Sotenäs Hästedalsvägen: "Villkoren i 2 § gäller inte de första 4 timmarna mot användande av parkeringsskiva" stays unread (a reading that dropped it was not
+  // confirmed by the independent check, 1 Dec: whether the fee holds at weekends is not settled by the text)
+  r = parseRegulation(wrap('1 § På anvisade parkeringsplatser på Hästedalsvägen får fordon parkeras högst 24 timmar i följd vardagar utom vardagar före sön- och helgdag. 2 § Mellan klockan 8 och 18 gäller tillåtelsen i 1 § mot avgift. 3 § Villkoren i 2 § gäller inte de första 4 timmarna mot användande av parkeringsskiva eller motsvarande. 4 § Avgiften i 2 § är 35 kronor per timma.'));
+  assert.equal(r.unread.length, 1);
+  // Vellinge Hamnvägen: "Avgiftspliken" is the fee's season; the fee hours are no allowed-only hours
+  r = parseRegulation(wrap('1 § På Hamnvägen, Skanör,enligt röd markering på kartskiss, får fordon parkeras endast mot avgift vardagar utom vardag före sön- och helgdag mellan klockan 08.00 - 20.00, vardagar före sön- och helgdag 08.00 - 20.00 och sön- och helgdag 08.00 - 20.00. 2 § Avgiften skabetalas för parkering: personbil klass I = 15 kr/tim, dock är första timmen avgiftsfri. Avgiftspliken gäller under tiden 15 maj-15 september. 3 § Tillåtelsen gäller inte personbil klass II.'));
+  assert.deepEqual(r.feeWindows.map((w) => w.m), [[[5, 15], [9, 15]], [[5, 15], [9, 15]], [[5, 15], [9, 15]]]); assert.deepEqual(r.allowOnly, []); assert.deepEqual(r.unread, []);
+});
+
+test('sweep findings batch 13: a motorcycle bay with its own cleaning hours is a bay at every hour for a car (Sundbyberg)', () => {
+  let r = parseRegulation(wrap('På markerad sträcka på Sturegatans sydvästra sida enligt kartbild får endast tvåhjulig motorcykel och moped klass I utan sidvagn parkeras. Under tiden fredag klockan 00.00 - 06.00 får dock tvåhjulig motorcykel och moped klass I utan sidvagn inte parkeras. Förbudet gäller inte tvåhjulig motorcykel och moped klass I utan sidvagn under tiden 1 juli - 31 juli.'));
+  assert.equal(r.reserved, true); assert.equal(r.reservedFor, 'motorcykel'); assert.deepEqual(r.bans, []); assert.deepEqual(r.unread, []);
+  r = parseRegulation(wrap('På markerad sträcka på Rissneleden enligt kartbild får endast tvåhjulig motorcykel och moped klass I utan sidvagn parkeras. Under tiden onsdag klockan 00.00 - 06.00 under tiden 1 november - 15 maj får dock tvåhjulig motorcykel och moped klass I utan sidvagn inte parkeras'));
+  assert.equal(r.reserved, true); assert.deepEqual(r.unread, []);
+  // a ban for every vehicle on a street that is no bay is still a ban
+  r = parseRegulation(wrap('På markerad sträcka på Rissneleden enligt kartbild får fordon parkeras. Under tiden onsdag klockan 00.00 - 06.00 får dock fordon inte parkeras.'));
+  assert.deepEqual(r.bans, [{ w: 3, a: 0, b: 360 }]);
 });
