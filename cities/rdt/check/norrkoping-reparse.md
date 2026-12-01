@@ -8,4 +8,4 @@ Fully read 2808, partly read 2. Verified equal 2746, filled from text 3, text st
 | 0581 2015-00296 | Krematorievägen | uncertain → {"l":[{"a":0,"b":1440,"max":120}]} | filled from text |
 | 0581 2020-00064 | Dragsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":120}]} | filled from text |
 | 0581 2021-00409 | Olai Kyrkogata | uncertain → {"f":[{"dt":["vardag"],"a":660,"b":540},{"dt":["fore"],"a":0,"b":1440},{"dt":["helgdag"],"a":0,"b":1440}]} | filled from text |
-| 0581 2026-532 | Krusenhofsvägen | expired 2026-12-01 | now uncertain |
+| 0581 2026-532 | Krusenhofsvägen | expired 2026-12-01 | already uncertain |

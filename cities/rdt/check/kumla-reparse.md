@@ -12,4 +12,4 @@ Fully read 236, partly read 0. Verified equal 221, filled from text 7, text stri
 | 1881 2015-00036 | Smedsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":240}]} | filled from text |
 | 1881 2015-00037 | Flinkagatan | uncertain → {"l":[{"a":0,"b":1440,"max":240}]} | filled from text |
 | 1881 2016-00018 | Parkgatan | uncertain → {"l":[{"a":480,"b":1200,"max":360}]} | filled from text |
-| 1881 2026-00013 | Vargavrågatan | expired 2026-12-01 | now uncertain |
+| 1881 2026-00013 | Vargavrågatan | expired 2026-12-01 | already uncertain |

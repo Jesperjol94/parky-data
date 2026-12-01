@@ -6,5 +6,5 @@ Fully read 139, partly read 7. Verified equal 131, filled from text 2, text stri
 | Citation | Street | Change | Note |
 |---|---|---|---|
 | 1883 2010-00177 | Baggängsvägen | uncertain → {"l":[{"dt":["vardag"],"a":0,"b":1440,"max":240}]} | filled from text |
-| 1883 2025-00271 | Fabriksgatan | expired 2026-12-01 | now uncertain |
+| 1883 2025-00271 | Fabriksgatan | expired 2026-12-01 | already uncertain |
 | 1883 2026-00162 | Stationsgatan | uncertain → {"l":[{"dt":["vardag"],"a":480,"b":1080,"max":180},{"dt":["fore"],"a":540,"b":840,"max":180}]} | filled from text |

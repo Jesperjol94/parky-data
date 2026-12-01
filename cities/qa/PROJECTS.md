@@ -604,6 +604,40 @@ Log:
   Still open: 41 loose, 207 strict and 277 unsure rows with unchanged lines (about 100 of the unsure ones are the documents without text); about 150 grey regulations with a clear text
   that are not tiny. What is left is single wordings and the classes written up above as app side or not settled; the next batch should take the replaced-regulation leftovers (read the
   repealed texts) and Norrtälje's multi-part car parks, and if neither gives a general rule, write "finished" for the files and tick the project.
+- 2026-12-01 batch 14 · the two groups named for this batch: lines that still hold a rule of the regulation their text REPLACED (8 rows; every line in the country checked for
+  the same leftover) and Norrtälje's and Täby's texts with several places (about 30 rows); 61 regulations read by hand (text, parse and today's line side by side) · confirmed
+  and fixed, each with a test (53 lines of 25 regulations in 11 municipalities changed and 1 line dropped; the parser reads 43 of 61,211 texts differently, none of Stockholm's 9,606):
+  (1) rules of the replaced regulation (new pipeline rules `limitsOnlyInRepeal`, `reservationOnlyInRepeal`, `repealOnly` in rdt-lib): the register read the title in "… träder i
+  kraft den 1 mars 2024, då … (0780 2020:31) om parkering tillåten under högst 4 tim i följd på Arenastaden i Växjö ska upphöra att gälla" as a rule of the new regulation. A limit
+  whose length stands only in that sentence is dropped (14 lines of 13 regulations: Växjö Arenastaden 4 h, Västra Esplanaden 15 min and Allévägen 24 h, Vellinge Falsterbovägen
+  12 h, Ystad Hamngatan 10 min beside the text's 15, Åstorp Esplanaden ×2, Svedala Marknadstorget, Norrtälje Vikens gränd, Eskilstuna Holmenleden, three disabled bays), a disabled
+  bay named only there is no bay (Åstorp Esplanaden 2019-15, Täby Attundagränd and Näsbyvägen), and a regulation that only repeals another has no line (Kristinehamn Nya Kyrkogatan
+  1781 2012-40 showed the repealed 10 minutes: dropped by rdt-temp).
+  (2) an aside that ate the next paragraph: "med avvikelse från …," was cut at the next comma wherever it stood, so "1 § Med avvikelse från … får på Attundagränd fordon parkeras.
+  2 § … Villkoret gäller … mellan klockan 7 och 22, …" lost everything up to the first comma of 2 § and about 30 texts were silently half-read. The cut now stops at the end of the
+  sentence; day types written as a bulleted list ("Villkoret gäller - vardagar utom … 7 och 22, - vardag före … och - sön- och helgdag …": Täby centrum ×6, Örebro Karlsdalsallén
+  ×4, Norrtälje) are read; "får på X fordon parkeras" is the usual permission; "vardagar urom". Norrtälje Ansgarsgatan's 1 h limit holds Mon–Fri 9–18 and Sat 9–13 (was around the
+  clock), Täby Göran Elgfelts gata and Tiundagränd lost an all-day twin of their 07–22 limit, Hallsberg Utkällevägen's lorry bay got its night ban.
+  (3) texts one line cannot hold go grey instead of showing one part's rule (30 lines): a cleaning day per side in one sentence ("får fordon inte parkeras - på X sydvästra sida
+  tisdag, och - på X nordvästra sida onsdag mellan klockan 8 och 11 …": parser flag `sideDays`; Täby Nytorpsvägen ×4 had no cleaning ban at all, Attundagränd), a permit holders'
+  bay on a named part of a street open to all ("Trots bestämmelser i 1 och 2 §§ får på … fordon endast parkeras med stöd av parkeringstillstånd": flag `bayPart`, the text counts as
+  several places; Tiundagränd had no Thursday ban, Näsbyvägen no Monday ban, Eskadervägen ×3 four limits and a bay on one line), and places in several colours when the line holds
+  more than one colour's limit (Norrtälje Campus Roslagen ×19: 24 h, 2 days and 7 days on every line beside motorcycle places, a disabled bay and a winter ban; Håbo Simhallsparkeringen
+  stays grey as the check of 27 Nov decided). A line banned at all hours is not greyed for lacking another part's cleaning day (Täby Perrongvägen keeps its ban).
+  Independent check by a reviewer who saw only the texts and the old and new lines: all 28 distinct changes of the first build: 27 confirmed (one on a second look: Göran Elgfelts
+  gata, where the Monday ban was thought removed and is in both lines), 1 not: Sollentuna Kastellgränd 0163 2026-18, where the newly read text gave the fee the hours of the 4 h
+  limit ("Villkoret gäller klockan 08.00 - 22.00"; the text gives the fee no hours). Taken out: "får fordon, med avvikelse från … får fordon parkeras mot avgift" (the verb twice)
+  stays unread, test says so, data rebuilt from the last commit, the line is as it was. The same reading is already on 66 Sollentuna lines (taxa C 08–22, from "Villkoret gäller"
+  after "parkeras mot avgift"): not touched here, worth a look in project 4 (fee tables).
+  Read and left: Norrtälje's car parks with red places for permit holders (2019-00221, -00241, -00242, -00250, -00288, 2024-00213: the one line is drawn reserved; whether it is
+  the car park or the bay needs the map, the safe side stands: cannot be settled from the text, do not read again), Jönköping Kapellgatan (fixed in batch 6), Täby Radarvägen
+  2022-26 ("- södra sida på måndagar och - norra sida på tisdagar": unread, the lines already hold both days), Hägerneholmsvägen 2026-21 (grey), Laxå Tavernagatan ("Förbudet gäller
+  inte - dag före …": garbled, stays grey), Lidingö's "får på 2 särskilt utmärkta platser endast sådana fordon parkeras" (unread, lines hold the bay), Lund's "som längst i två
+  timmar" and Hallsberg's "Tillåtelsen i x § gäller parkering högst 2 timmar" (not read, the lines hold the right limit).
+  Outside Stockholm the files are now worked through: what is left (about 40 loose, 200 strict and 275 unsure rows with unchanged lines) is written up above as app side (free
+  first hours, fee or disc, named-weekday fees, "helgfria", day caps, overnight fee windows), as not settled by the text (seasonal permissions, documents without a text layer,
+  bays in car parks), or as single wordings. NOT finished: the rows with "city": "stockholm" (45 loose and 69 strict on 22 Nov) have only been worked where they shared a shape
+  with the rest; the next batch groups them and fixes what the parser can settle through a pull request against main, then the files can be written "finished".
 
 ### 1. [ ] The app allows more than the sign: flagged lines
 The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:

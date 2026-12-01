@@ -333,3 +333,42 @@ test('a municipality\'s tariff regulation gives the named tariffs; a street text
   assert.equal(tariffTable(t.gul, [{ w: 3, a: 480, b: 1080 }]), null);
   assert.equal(tariffTable(null, []), null);
 });
+
+// ---- sweep findings batch 14 (1 Dec 2026): rules of the regulation a text replaces ----
+import { limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly } from '../rdt-lib.mjs';
+const head14 = 'Växjö kommun föreskriver med stöd av 10 kap. 1 § andra stycket 16 och 17 samt 3 § första stycket trafikförordningen (1998:1276) följande. ';
+
+test('a limit named only in the title of the replaced regulation is not this text\'s (Växjö Arenastaden, Ystad Hamngatan, Åstorp Esplanaden)', () => {
+  // Växjö Arenastaden 0780 2024-54: the text has no limit, the replaced regulation had 4 h
+  const arena = head14 + '1 § På Arenastaden i Växjö, på markerade platser enligt Kartbilaga 1, får fordon parkeras. Tillåtelsen ger inte rätt att stanna eller parkera där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). 2 § Avgift enligt Taxa Zon 8 alla dagar mellan klockan 00.00-24.00. Dessa föreskrifter träder i kraft den 1 mars 2024, då Växjö kommuns lokala trafikföreskrifter (0780 2020:31) om parkering tillåten under högst 4 tim i följd på Arenastaden i Växjö ska upphöra att gälla. Samhällsbyggnadsnämnden';
+  assert.deepEqual(limitsOnlyInRepeal(arena, [{ a: 0, b: 1440, max: 240 }]), []);
+  assert.equal(limitsOnlyInRepeal(arena, [{ a: 0, b: 1440, max: 120 }]), null); // a length the repeal sentence does not name stays
+  // Ystad Hamngatan 1286 2024-55: 15 minutes in the text, 10 in the replaced one: only the 10 goes
+  const ystad = head14 + '1 § På östra sidan av Hamngatan enligt markerad yta på kartan får fordon parkeras. 2 § Parkering är dock tillåten under högst 15 min i följd. Dessa föreskrifter träder i kraft den 15 april 2024, då Ystads kommuns lokala trafikföreskrifter (1286 2012:0098) om parkering tillåten högst 10 minuter på Hamngatan ska upphöra att gälla. Myndighetsnämnden';
+  assert.deepEqual(limitsOnlyInRepeal(ystad, [{ a: 0, b: 1440, max: 15 }, { a: 0, b: 1440, max: 10 }]), [{ a: 0, b: 1440, max: 15 }]);
+  // the same length in the text, also as a word, keeps the limit (Norrtälje Hantverkaregatan: "högst en timma" beside the replaced "högst 1 timme")
+  const same = head14 + '1 § På parkeringsplatsen mellan Hantverkaregatan och Stationshuset får fordon parkeras. 2 § Tillåtelsen 1 § gäller dock parkering i högst en timma i följd. Denna författning träder i kraft den 29 oktober 2019 då Norrtälje kommuns lokala trafikföreskrifter 0188 2009:KS 09-284 om tidsbegränsad parkering till högst 1 timme på parkeringsplatsen ska upphöra att gälla.';
+  assert.equal(limitsOnlyInRepeal(same, [{ a: 0, b: 1440, max: 60 }]), null);
+  // no repeal sentence, or no limits: nothing
+  assert.equal(limitsOnlyInRepeal(head14 + 'På Storgatan får fordon parkeras under högst 2 tim i följd. Denna författning träder i kraft den 1 maj 2020.', [{ a: 0, b: 1440, max: 120 }]), null);
+  assert.equal(limitsOnlyInRepeal(arena, undefined), null);
+});
+
+test('a disabled bay named only in the title of the replaced regulation is not this text\'s (Åstorp Esplanaden, Täby Attundagränd)', () => {
+  const astorp = head14 + '1 § Tillåtelsen att parkera gäller under måndag – fredag mellan klockan 08.00 – 16.00. 2 § Fordonet får endast parkeras under högst 1 timme i följd (som anges i kartan). Tidsbegränsningen gäller vardagar utom dag före sön- och helgdag.. Denna författning träder i kraft den 17 juni 2019 08.00, då Åstorps kommuns lokala trafikföreskrifter (1277 2008 : 00210) om parkering under högst 15 minuter och (1277 2008 : 00211) om parkering av rörelsehindrade ska upphöra att gälla.. Kommunstyrelsen';
+  assert.equal(reservationOnlyInRepeal(astorp, 'rörelsehindrade'), true);
+  assert.deepEqual(limitsOnlyInRepeal(astorp, [{ dt: ['vardag'], a: 480, b: 960, max: 60 }, { a: 0, b: 1440, max: 15 }]), [{ dt: ['vardag'], a: 480, b: 960, max: 60 }]);
+  assert.equal(reservationOnlyInRepeal(astorp, 'lastbil'), false); // only the disabled reservation is judged this way
+  // the text itself has a bay for permit holders (Täby Häradsgränd): the reservation may be this text's
+  const bay = head14 + '1 § På Häradsgränd får fordon parkeras. 7 § Trots bestämmelser i 1 och 2 §§ får på Häradsgränds sydvästra sida fordon endast parkeras med stöd av parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276). Denna författning träder i kraft den 18 december 2023 då Täby kommuns lokala trafikföreskrifter 0160 2017:00217 om parkering för rörelsehindrade på Häradsgränd skall upphöra att gälla.';
+  assert.equal(reservationOnlyInRepeal(bay, 'rörelsehindrade'), false);
+  // a disabled bay whose own text says so, replacing an older disabled bay
+  const own = head14 + 'På Storgatan får endast sådant fordon parkeras som används för befordran av rörelsehindrad med parkeringstillstånd. Denna författning träder i kraft den 4 maj 2011 när kommunens föreskrift om parkering för rörelsehindrad på Storgatan ska upphöra att gälla.';
+  assert.equal(reservationOnlyInRepeal(own, 'rörelsehindrade'), false);
+});
+
+test('a regulation that only ends another one carries no rule (Kristinehamn Nya Kyrkogatan)', () => {
+  assert.equal(repealOnly('Kristinehamns kommun föreskriver med stöd av 10 kap. 1 § andra stycket 17 och 3 § första stycket trafikförordningen (1998:1276) följande. Kommunens lokala trafikföreskrifter (1781 2000 : 228) om parkering max 10 min på Nya Kyrkogatan ska upphöra att gälla. Denna författning träder i kraft den 22 februari 2012 då kommunens lokala trafikföreskrifter (1781 2000 : 228) om parkering max 10 min på Nya Kyrkogatan. Detta beslut är taget på delegation den 22 februari 2012.'), true);
+  assert.equal(repealOnly(head14 + '1 § På Arenastaden får fordon parkeras. Dessa föreskrifter träder i kraft den 1 mars 2024, då Växjö kommuns lokala trafikföreskrifter (0780 2020:31) om parkering ska upphöra att gälla.'), false);
+  assert.equal(repealOnly(head14 + 'På Storgatan får fordon inte parkeras. Denna författning träder i kraft den 1 maj 2020.'), false);
+});

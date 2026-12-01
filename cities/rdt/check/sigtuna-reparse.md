@@ -28,6 +28,6 @@ Fully read 933, partly read 7. Verified equal 905, filled from text 24, text str
 | 0191 2023-00014 | Fysingen naturreservat | uncertain → {"l":[{"a":0,"b":1440,"max":720}],"v":"rörelsehindrade"} | filled from text |
 | 0191 2024-00118 | Neptunusbacken | uncertain → {"f":[{"w":3,"a":360,"b":720,"m":[[11,1],[4,30]]}],"l":[{"dt":["vardag"],"a":360,"b":1440,"max":240}]} | filled from text |
 | 0191 2025-00049 | Prästgatan | uncertain → {"l":[{"dt":["vardag"],"a":480,"b":1080,"max":240},{"dt":["fore"],"a":480,"b":1080,"max":240}]} | filled from text |
-| 0191 2025-00053 | Torggränd | expired 2026-12-01 | now uncertain |
+| 0191 2025-00053 | Torggränd | expired 2026-12-01 | already uncertain |
 | 0191 2026-00017 | Pilsbovägen | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":240},{"dt":["fore"],"a":540,"b":1080,"max":240}]} | filled from text |
-| 0191 2026-00023 | Uppsalavägen | expired 2026-12-01 | now uncertain |
+| 0191 2026-00023 | Uppsalavägen | expired 2026-12-01 | already uncertain |

@@ -11,5 +11,5 @@ Fully read 666, partly read 9. Verified equal 573, filled from text 6, text stri
 | 1292 2018-00157 | Kallenbergsgatan | uncertain → {"l":[{"a":0,"b":1440,"max":1440}]} | filled from text |
 | 1292 2021-00353 | Södra Vägen | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":180},{"dt":["fore"],"a":540,"b":900,"max":180}]} | filled from text |
 | 1292 2025-00287 | Norra Kvickvägen | uncertain → {"f":[{"a":0,"b":1440,"m":[[11,15],[4,15]]}]} | filled from text |
-| 1292 2026-00275 | Tordönsgatan | expired 2026-12-01 | now uncertain |
-| 1292 2026-00283 | Fricksgatan | expired 2026-12-01 | now uncertain |
+| 1292 2026-00275 | Tordönsgatan | expired 2026-12-01 | already uncertain |
+| 1292 2026-00283 | Fricksgatan | expired 2026-12-01 | already uncertain |

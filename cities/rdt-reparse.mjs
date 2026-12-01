@@ -14,7 +14,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o; };
-import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable } from './rdt-lib.mjs';
+import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly } from './rdt-lib.mjs';
 const MONTH_NAME = /\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/i;
 import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, expired, ruleText, samePlaceExceptions, outsideHours, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, complement } from '../engine/regulation.js';
 
@@ -44,7 +44,7 @@ function multiPart(body) {
   // a ban on the street and a permission on part of it ("Trots förbudet får fordon parkeras på … sida mellan …", "Med avvikelse från
   // bestämmelserna i 1 § får fordon parkeras på anordnade platser"): two rule sets (QA 25 Oct: Täby Värtavägen, Danderyd Källvägen)
   // not "Med avvikelse från bestämmelserna i 1 § får fordon på sträckan inte parkeras …": a ban on the same stretch (QA 12 Nov round 18: Örnsköldsvik)
-  const exceptionPart = /(?:inte|ej) (?:stannas eller )?parkeras/i.test(t) && /(?:trots förbudet|med avvikelse från (?:bestämmelserna|förbudet) i (?:\d+\s*§|paragraf \d+|första stycket))[^.]*får (?:fordon|personbil)(?![^.]*(?:inte|ej) parkeras)[^.]*parkeras?\b/i.test(body.replace(/\s+/g, ' ')); // the raw text: ruleText drops "Med avvikelse från bestämmelserna i 1 §" (QA 2 Nov: Timrå Källvägen got the street ban on its bays; "får fordon parkera", QA 3 Nov: Norrtälje Parkstigen)
+  const exceptionPart = /(?:inte|ej) (?:stannas eller )?parkeras/i.test(t) && /(?:trots förbudet|med avvikelse från (?:bestämmelserna|förbudet) i (?:\d+\s*§|paragraf \d+|första stycket))[^.]*får (?:(?:på|i) [^.]{3,200}? )?(?:fordon|personbil)(?![^.]*(?:inte|ej) parkeras)[^.]*parkeras?\b/i.test(body.replace(/\s+/g, ' ')); /* also "Trots förbudet i 1 § får på Näsbyvägens norra sida … fordon parkeras" (sweep findings batch 14: Täby) */ // the raw text: ruleText drops "Med avvikelse från bestämmelserna i 1 §" (QA 2 Nov: Timrå Källvägen got the street ban on its bays; "får fordon parkera", QA 3 Nov: Norrtälje Parkstigen)
   if (exceptionPart) return true;
   // "4 § Trots tillåtelsen i 1 § får fordon inte parkeras den 21:a dagen i månaden klockan 09.00 - 12.00" names no place of its own: it is a
   // rule for all the places of 1 §, not a second rule set (QA 7 Nov: Norrköping's City-P texts list many sides, ~650 lines stayed grey)
@@ -129,6 +129,9 @@ for (const row of idx.cities) {
     if (!rec) { st.noText++; continue; }
     if (rec.err || !rec.body) { st.err++; continue; }
     st.withText++;
+    // A regulation that only ends another one ("… (1781 2000 : 228) om parkering max 10 min på Nya Kyrkogatan ska upphöra att gälla.") carries no rule: its line ends the
+    // day it took effect, and rdt-temp drops it like any ended regulation (sweep findings batch 14: Kristinehamn Nya Kyrkogatan showed the repealed 10 minutes)
+    if (repealOnly(rec.body) && rec.from && rec.from < today) { st.repealOnly = (st.repealOnly || 0) + 1; if (APPLY && s.to !== rec.from) { s.to = rec.from; changed++; } continue; }
     const periodEnd = datedPeriodEnd(rec.body); // a temporary rule whose dated periods have all ended (QA 14 Nov round 24)
     const pEnd = periodEnd || oneOffEnd(s.c, parseRegulation(rec.body).bans); // a ban on named weekdays and dates without a year: the dates of the regulation's own year
     if ((endDay(rec) !== rec.to ? endDay(rec) <= today : expired(rec, today)) || (pEnd && pEnd < today)) {
@@ -161,6 +164,12 @@ for (const row of idx.cities) {
       { const rs = [...(s.f || []), ...(s.l || [])], k = !s.rx && !s.u && rs.length && rs.every((w) => !w.w && w.dt && w.dt.length === 1 && w.dt[0] === 'fore') ? utomForeOnly(body) : null;
         if (k === 'weekday') { s.u = 1; s.ux = 1; changed++; st.utomGrey = (st.utomGrey || 0) + 1; }
         else if (k === 'vardag') { for (const w of rs) w.dt = ['vardag']; changed++; st.utomFore = (st.utomFore || 0) + 1; } }
+      // Rules of the regulation this one REPLACES, read by the register from the sentence that names it ("… träder i kraft den 1 mars 2024, då … (0780 2020:31) om parkering
+      // tillåten under högst 4 tim i följd på Arenastaden i Växjö ska upphöra att gälla"): a limit whose length stands only there, and a disabled bay named only there, are
+      // not this text's (sweep findings batch 14: Växjö Arenastaden 4 h, Västra Esplanaden 15 min, Vellinge Falsterbovägen 12 h, Ystad Hamngatan 10 min beside the text's
+      // 15, Åstorp Esplanaden a disabled bay with 15 min beside the text's 1 h, Täby Attundagränd and Näsbyvägen disabled bays)
+      { const nl = limitsOnlyInRepeal(rec.body, s.l); if (nl) { if (nl.length) s.l = nl; else delete s.l; s.rx = 1; changed++; st.repealLimit = (st.repealLimit || 0) + 1; } }
+      if (s.v && reservationOnlyInRepeal(rec.body, s.v)) { delete s.v; delete s.o; s.rx = 1; changed++; st.repealReserved = (st.repealReserved || 0) + 1; }
       // parking disc
       if (/parkeringsskiva|p-skiva/i.test(body) && !s.ps) { s.ps = 1; changed++; }
       // "personbil" is a vehicle class, not a reservation
@@ -174,7 +183,7 @@ for (const row of idx.cities) {
       if (sbHit && s.f && s.f.some((w) => !w.ov) && !s.sb) { s.sb = 1; changed++; st.sbSet = (st.sbSet || 0) + 1; }
       if (s.sb && !sbHit) { delete s.sb; changed++; st.sbCleared = (st.sbCleared || 0) + 1; } // a parking ban the register marked as a stopping ban (QA 8 Nov: Kiruna, Linköping, Upplands Väsby, Karlstad)
     }
-    if (!parsed.has(s.c)) parsed.set(s.c, { r: ((r) => { r.feeWindows = feeWeekdayAsDayType(weekdaysAsDayTypes(r.feeWindows), r.bans, r.allowOnly); return r; })(parseRegulation(rec.body)), multi: multiPart(rec.body) || ruleSets.get(s.c) > 1 });
+    if (!parsed.has(s.c)) parsed.set(s.c, { r: ((r) => { r.feeWindows = feeWeekdayAsDayType(weekdaysAsDayTypes(r.feeWindows), r.bans, r.allowOnly); return r; })(parseRegulation(rec.body)), multi: multiPart(rec.body) || ruleSets.get(s.c) > 1 }); if (parsed.get(s.c).r.bayPart) parsed.get(s.c).multi = true; // a bay for permit holders on a named part of the street: a text with several places (sweep findings batch 14: Täby centrum)
     const { r, multi } = parsed.get(s.c);
     const full = r.unread.length === 0 && ruleText(rec.body);
     // the text has a time limit whose length it never states ("Tidsbegränsningen gäller vardag … 08.00 - 16.00"): only the sign knows,
@@ -222,11 +231,15 @@ for (const row of idx.cities) {
     // the line's limit is the permit holders' exception to the place's own signed time, which the text does not give (permitHolderLimit): grey for an ordinary car (QA 28 Nov: Landskrona, Kungsbacka)
     { const ph = permitHolderLimit(rec.body); if (ph && !s.v && (s.l || []).length && s.l.every((l) => l.max === ph)) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.permitHolderLimitGrey = (st.permitHolderLimitGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; } }
     if (r.textSlip && !s.v) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.slipGrey = (st.slipGrey || 0) + 1; } if (s.u) st.uStill++; st.partlyRead++; continue; } // the same day type twice with overlapping hours: a slip in the text, the line can't be trusted either way (QA 16 Nov round 30: Hässleholm Tredje Avenyen, Helsingborg Gasverksgatan)
+    // a cleaning day per side in one sentence ("får fordon inte parkeras - på X sydvästra sida tisdag, och - på X nordvästra sida onsdag mellan klockan 8 och 11 under perioden
+    // 1 november - 15 maj"): one line cannot hold which side has which day, and a line without the bans lets cars stand on the cleaning morning: grey "check the sign"
+    // (sweep findings batch 14: Täby Nytorpsvägen had no cleaning ban at all, Attundagränd was a disabled bay from the replaced regulation)
+    if (r.sideDays) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.sideDaysGrey = (st.sideDaysGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
     if (r.seasonOnly && !s.v && !(s.f || []).some((f) => f.a === 0 && f.b === 1440 && f.m && !f.w && !f.dt)) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.seasonOnlyGrey = (st.seasonOnlyGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
     if (!full) { st.partlyRead++; for (const u of r.unread) { const p = pattern(u); const e = unread.get(p) || { n: 0, ex: u.slice(0, 200), c: s.c }; e.n++; unread.set(p, e); } if (s.u) st.uStill++; 
       // a multi-part text with an unread sentence: a cleaning/market-day ban the parser did read but the line lacks can't be placed, and
       // missing it would be looser: grey, as for fully read multi-part texts (QA 14 Nov round 23: Täby Flygkårsvägen 0160 2022-76 had no Thursday ban)
-      if (APPLY && multi && !s.u) { const tt = fromText(r), win = (w) => `${w.w || 0}:${w.a}-${w.b}`; if ((tt.f || []).some((w) => (w.w || w.nw || w.dm) && !(s.f || []).some((f) => !f.ov && win(f) === win(w)))) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; st.uStill++; } }
+      if (APPLY && multi && !s.u && !ownBans(s).some(plainAllDay) /* a line that is banned at all hours cannot be looser for lacking the cleaning day (batch 14: Täby Perrongvägen's street ban) */) { const tt = fromText(r), win = (w) => `${w.w || 0}:${w.a}-${w.b}`; if ((tt.f || []).some((w) => (w.w || w.nw || w.dm) && !(s.f || []).some((f) => !f.ov && win(f) === win(w)))) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; st.uStill++; } }
       // Bans the parser DID read are still added when some other sentence was unread: adding a ban never relaxes a line. Not when the
       // unread sentence qualifies a rule ("Förbudet gäller …", "Tillåtelsen …", "Tidsbegränsningen …", "Övrig tid …", "Trots …"), not for
       // multi-part texts, and never an unqualified all-day ban (QA 8 Nov: Vaxholm Hamngatan lost "Fordon får dock inte parkeras tisdag
@@ -297,14 +310,18 @@ for (const row of idx.cities) {
       const tt = fromText(r), win = (w) => `${w.w || 0}:${w.a}-${w.b}`; // the weekday too: an everyday 09–12 is not the text's Thursday 09–12 (QA 8 Nov: Norrtälje Grossgärdsgatan)
       const textBans = new Set((tt.f || []).map(win)), textMax = new Set((tt.l || []).map((l) => l.max)), anyText = hasRules(tt);
       const odd = anyText && (((s.f || []).filter((w) => !w.ov).some((w) => !textBans.has(win(w)) && !(w.a === 0 && w.b === 1440 && /(?:inte|ej) (?:stannas eller )?parkeras|förbjud/i.test(rec.body)))) || (s.l || []).some((l) => !textMax.has(l.max)) || (s.v && r.permitted)
-        || ((tt.f || []).some((w) => (w.w || w.nw || w.dm) && !(s.f || []).some((f) => !f.ov && win(f) === win(w))))); // a cleaning/market-day ban in the text that the line lacks: which part it belongs to can't be told, and missing it would be looser (QA 8 Nov: Täby allé) // a reservation on a piece of a text that also lets ordinary cars park elsewhere: which piece is reserved can't be told (Bollebygd)
-      if (APPLY) { if (odd && !s.u) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; } else if (!odd && s.ux) { delete s.u; delete s.ux; changed++; } }
+        || (!ownBans(s).some(plainAllDay) && (tt.f || []).some((w) => (w.w || w.nw || w.dm) && !(s.f || []).some((f) => !f.ov && win(f) === win(w))))); // a cleaning/market-day ban in the text that the line lacks: which part it belongs to can't be told, and missing it would be looser (QA 8 Nov: Täby allé) // a reservation on a piece of a text that also lets ordinary cars park elsewhere: which piece is reserved can't be told (Bollebygd)
+      // places marked in several colours with a limit each ("högst 24 timmar … på de platser som markerats gröna", "högst 3 timmar … markerats blå", red ones for permit
+      // holders) while the line holds more than one of those limits: the line is several kinds of places at once, so it stays grey (Håbo Simhallsparkeringen: the
+      // independent check of 27 Nov; the limit of the green places is read since batch 14)
+      const colourMix = new Set((s.l || []).map((l) => l.max)).size > 1 && new Set((rec.body.match(/markerats? (?:med )?(?:blå|grön|röd|gul|lila|orange|svart)/gi) || []).map((x) => x.toLowerCase().split(/\s/).pop())).size > 1;
+      if (APPLY) { if ((odd || colourMix) && !s.u) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; } else if (!odd && !colourMix && s.ux) { delete s.u; delete s.ux; changed++; } }
       // every part of the text is a plain permission ("På X norra sida, på särskilt anordnad parkeringsplats, 18 platser, får fordon parkeras. 2 § På X södra sida … 13
       // platser, får fordon parkeras"): whichever part the line belongs to, parking is allowed, so a grey line is answered as for a one-place text (sweep findings
       // batch 8: Svedala's car parks, about 16 regulations, stayed grey)
       if (APPLY && !anyText && r.permitted && !r.heavyOnly && !r.reserved && !r.purpose.length && s.u && !s.ux && !s.ex && !s.v && !s.f && !s.l && !s.aw && plainPermit(rec.body)) { delete s.u; s.rx = 1; if (!('t' in s) || s.t === null) { if (!/avgift/i.test(rec.body)) s.t = 0; } changed++; st.permitFilled = (st.permitFilled || 0) + 1; }
       // day types for a piece whose hours the text has exactly once (sweep findings batch 4: Hagfors Uddeholmsvägen, "vardagar, dock ej dag före sön- och helgdag" held as Saturdays)
-      if (APPLY && !odd && !s.u) for (const k of ['f', 'l']) { const nw = dayTypesFromText(s[k], tt[k], true); if (nw) { s[k] = nw; s.rx = 1; changed++; st.dayTypes = (st.dayTypes || 0) + 1; } }
+      if (APPLY && !odd && !colourMix && !s.u) for (const k of ['f', 'l']) { const nw = dayTypesFromText(s[k], tt[k], true); if (nw) { s[k] = nw; s.rx = 1; changed++; st.dayTypes = (st.dayTypes || 0) + 1; } }
       if (s.u) st.uStill++; continue;
     }
     const t = fromText(r);

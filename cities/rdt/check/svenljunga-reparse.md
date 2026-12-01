@@ -5,4 +5,4 @@ Fully read 27, partly read 0. Verified equal 27, filled from text 0, text strict
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
-| 1465 2026-4 | Simmaregatan | expired 2026-12-01 | now uncertain |
+| 1465 2026-4 | Simmaregatan | expired 2026-12-01 | already uncertain |

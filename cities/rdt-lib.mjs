@@ -410,3 +410,45 @@ export function tariffTable(tariff, windows) {
   if (tariff.dayCap) out.dayCap = tariff.dayCap;
   return out;
 }
+
+// ---- sweep findings batch 14 (1 Dec 2026): rules of the regulation a text REPLACES, left on the new regulation's line ----
+// The sentence that puts a regulation in force names the one it replaces by its title ("Dessa föreskrifter träder i kraft den 1 mars 2024, då … (0780 2020:31) om
+// parkering tillåten under högst 4 tim i följd på Arenastaden i Växjö ska upphöra att gälla"). The register's converter read that title as a rule of the NEW
+// regulation: Arenastaden kept a 4 h limit its text does not have, Västra Esplanaden 15 minutes, Ystad Hamngatan 10 minutes beside the text's 15, Åstorp
+// Esplanaden a disabled bay. The two functions below find such leftovers from the text alone.
+const REPEAL_CLAUSE = /träder i ?kraft(?:[^.]|\.(?=\d))*?\b(?:upphör(?:a)? att gälla|upphävs)/i;
+const NUMWORD = { en: 1, ett: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6, sju: 7, åtta: 8, nio: 9, tio: 10, tolv: 12 };
+const UNIT = { dygn: 1440, dygns: 1440, dagar: 1440, dag: 1440, timmar: 60, timme: 60, timma: 60, timmars: 60, tim: 60, h: 60, minuter: 1, minuters: 1, min: 1 };
+function durations(t) {
+  const out = new Set();
+  for (const m of String(t).matchAll(/(?<![\d.:])(\d+(?:,\d)?|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|tolv)[\s-]*(dygns?|dagar|dag|timm(?:ars?|e|a)|tim|h|minuters?|min)(?![a-zåäö])/gi)) {
+    const n = NUMWORD[m[1].toLowerCase()] ?? parseFloat(m[1].replace(',', '.')); out.add(Math.round(n * UNIT[m[2].toLowerCase()]));
+  }
+  if (/halvtimm/i.test(t)) out.add(30);
+  return out;
+}
+const repealParts = (body) => {
+  const b = String(body || '').replace(/\s+/g, ' '); const m = b.match(REPEAL_CLAUSE); const head = (ruleText(body) || '').replace(/\s+/g, ' ').replace(REPEAL_CLAUSE, ' ');
+  return m && head.replace(/[^a-zåäö]/gi, '').length > 30 ? { clause: m[0], head } : null;
+};
+// The limits of a line that are not the text's: lengths named in the title of the replaced regulation and nowhere in the rules of this one (figures and number
+// words both count: "högst en timma"). Returns the list without them, or null when nothing is to be dropped.
+export function limitsOnlyInRepeal(body, limits) {
+  if (!limits || !limits.length) return null; const p = repealParts(body); if (!p) return null;
+  const old = durations(p.clause), own = durations(p.head); if (!old.size) return null;
+  const keep = limits.filter((l) => !(old.has(l.max) && !own.has(l.max)));
+  return keep.length === limits.length ? null : keep;
+}
+// A disabled reservation on a line whose text says nothing of permit holders, while the title of the regulation it replaces does ("… och (1277 2008 : 00211) om
+// parkering av rörelsehindrade ska upphöra att gälla"): the reservation is the old regulation's.
+export function reservationOnlyInRepeal(body, v) {
+  if (v !== 'rörelsehindrade') return false; const p = repealParts(body); if (!p) return false;
+  return /rörelse?hind|handikapp/i.test(p.clause) && /parker/i.test(p.head) && !/rörelse?hind|handikapp|invalid|tillstånd|13 kap\.? ?8|reserver/i.test(p.head);
+}
+// A regulation whose only content is that another one ends ("Kommunens lokala trafikföreskrifter (1781 2000 : 228) om parkering max 10 min på Nya Kyrkogatan ska
+// upphöra att gälla."): it carries no rule, so it has no line (Kristinehamn Nya Kyrkogatan showed the repealed 10 minutes).
+export function repealOnly(body) {
+  const t = (ruleText(body) || '').replace(/\s+/g, ' ').replace(/^.*?\bföljande[.:]?\s*/i, ''); if (!/upphöra? att gälla|\bupphävs\b/i.test(t)) return false;
+  const rest = t.replace(/[^.]*?(?:upphöra? att gälla|\bupphävs\b)(?:[^.]|\.(?=\d))*\.?/gi, ' ').replace(/[^.]*träder i ?kraft[^.]*\.?/gi, ' ');
+  return rest.replace(/[^a-zåäö]/gi, '').length < 12;
+}
