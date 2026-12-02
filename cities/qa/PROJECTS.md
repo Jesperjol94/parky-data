@@ -21,7 +21,71 @@ No personal data in this file.
 
 ## Queue
 
-### 0. [ ] Findings of the sweeps
+### 1. [ ] The app allows more than the sign: flagged lines
+The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:
+`--check limitMissing` (text has "högst N tim", the line has no limit; 189 regulations on 20 Nov),
+`--check weekdayBanMissing` (text names a weekday, the line has no ban that day),
+`--check feeMissing`, `--check feeHoursUnread`, `--check banButPermission`.
+A check's count is a lead, not an error count: many rows are right once the text is read (the weekday is an exception,
+the limit belongs to another paragraph). Fix the sentence shapes behind the real ones.
+Exit: every check above has an empty pool (run `node cities/rdt-audit.mjs` first so `audit.json` is current).
+
+Log:
+
+### 2. [ ] Read every regulation in the towns where people use the app
+Outside Stockholm, Göteborg and Malmö the live users are few and concentrated, so these towns can be read completely.
+Batches of 240 with `--only`, one group at a time, in this order:
+1. `uppsala,solna,sollentuna,upplands-vasby` (1,875 unread regulations on 20 Nov; read in full by sweep wave 1, 20 Nov)
+2. `nacka,sundbyberg,jarfalla,huddinge,taby,danderyd,lidingo`
+3. `haninge,tyreso,botkyrka,sodertalje,varmdo`
+4. `vasteras,orebro,linkoping,norrkoping,helsingborg,jonkoping,lund,umea,gavle,eskilstuna,karlstad,vaxjo,halmstad,sundsvall`
+The daily measuring run re-ranks this order once a week from where street taps come from; follow the order written
+here when the run starts. A group is finished when its pool is empty; say so in the log with the group's result
+(correct / stricter / looser / grey over all its batches).
+Exit: groups 1–3 finished. Group 4 is worked only when nothing else in the queue is open.
+
+Log:
+
+### 3. [ ] Sentences the parser does not read
+Regulations whose text has a sentence shape the parser skips (their register data is shown unverified):
+`--unread` (1,833 unread regulations on 20 Nov). Before drawing, run `node cities/rdt-unread-scan.mjs` and note the
+most common shapes: teach the parser the common ones first, then draw. A shape the parser cannot settle goes grey,
+never a guess.
+Exit: the pool is empty, or two batches in a row teach the parser nothing new (then the rest is one-off wording).
+
+Log:
+
+### 4. [ ] Fee around the clock
+`--check feeAllDay` (2,006 lines in 43 municipalities, 750 unread regulations on 20 Nov). Most texts give fee hours,
+or point to a fee table ("taxa") whose hours are in another regulation of the same municipality. Find the general
+rule per municipality (where its fee hours are written) rather than line by line. When the hours cannot be found in
+any text, the line keeps "fee – see the sign" (`fu`), never a guessed table.
+Exit: the pool is empty.
+
+Log:
+
+### 5. [ ] Two regulations on one stretch
+The audit's `conflict` (a ban line and a permission line from different regulations on the same stretch, 3,039 lines)
+and `dup` (the same line drawn twice from different regulations, 2,288 lines). The map shows one line and a tap
+answers with either regulation. This project is design first, then small safe steps:
+- Batch 1: no fixes. Draw 120 pairs from `audit.json` (`checks.conflict.rows`, `checks.dup.rows`), read BOTH texts
+  of each pair, and sort them: (a) the older regulation is replaced by the newer one for the same stretch and side,
+  (b) the two sides of the street, (c) a street ban plus a permission for marked bays (the permission is right where
+  the bays are: usually nothing to fix), (d) a temporary and a permanent regulation (rdt-temp's job), (e) other.
+  Write the shares and five examples per class here, and a short plan for the largest safe class.
+- Later batches: one class per batch, as a pipeline step with tests (like `rdt-strips.mjs` and `rdt-temp.mjs`).
+  For (b): move each line a few metres to its own side only when the text names the side ("norra sidan", house
+  numbers on one side) and the line's direction makes the side unambiguous; otherwise leave it. For (a): drop the
+  older line only when the newer text repeals it by name or covers the same stretch, side and kind of rule.
+  After applying, read 30 changed pairs against both texts; under 95 % confirmed, revert and write why.
+- What only the app can solve (showing both answers for one tap) is written up for the owner, not built here.
+Exit: classes (a) and (b) handled or shown unsafe, with the counts before and after.
+
+Log:
+
+## Done
+
+### 0. [x] Findings of the sweeps
 A sweep (`sweep/README.md`) reads thousands of regulations with many readers at once and writes what it finds to
 `sweep/findings/<name>.jsonl`: one line per regulation that a reader did not judge "ok" (verdict loose / strict / grey /
 unsure, what the text says against what the app shows, a pattern, a short quote). A sweep fixes nothing. This project
@@ -638,67 +702,24 @@ Log:
   first hours, fee or disc, named-weekday fees, "helgfria", day caps, overnight fee windows), as not settled by the text (seasonal permissions, documents without a text layer,
   bays in car parks), or as single wordings. NOT finished: the rows with "city": "stockholm" (45 loose and 69 strict on 22 Nov) have only been worked where they shared a shape
   with the rest; the next batch groups them and fixes what the parser can settle through a pull request against main, then the files can be written "finished".
+- 2026-12-02 batch 15 · the rows with "city": "stockholm" of all nine Stockholm waves that are not "minor" (135: 45 loose, 2 grey, 69 strict, 19 unsure; the 210 "minor" rows are the
+  parking disc, display only), each listed with its text from main's rdt/rdt.jsonl.gz, today's parse and the live line from main's segments.json, and read by hand ·
+  already right in the live data (60 rows): the limit after a loading place without hours of its own ×13 and the ban after a lost full stop ×9 (main PRs #7 and #9), Hjulsta torg's
+  night ban, the motorcycle season bays ×37 (main PR #8: every line now has its open window 1 Oct – 31 Mar) ·
+  confirmed and fixed, each with a test (9 of Stockholm's 9,606 texts read differently, none of the register's 61,211, so no line outside Stockholm changes):
+  (1) a limit with hours of its own after a loading place ("… ska vara ändamålsplats för lastning … tisdag klockan 07.00 - 16.00. Övrig tid får fordon parkeras under högst 30 min i
+  följd under tiden vardagar utom vardag före sön- och helgdag klockan 07.00 - 17.00"): the sentence was unread and the line had no limit; 7 loose rows (Ester Ellqvists Väg,
+  Ångermannagatan ×3, Thorsten Levenstams Väg, Färögatan, Pepparvägen). (2) "Övrig tid får fordon inte parkeras" after a paid 15 minutes whose only hours are the fee hours
+  (Backskåran 0180 2020-00266: open in the evening and at weekends; now allowed Mon–Fri 07–19 only). (3) "Övrig tid får inte parkeras" (no "fordon") was read as a ban at all
+  hours beside the allowed hours, so the app said no at every hour (Söderberga Allé 0180 2012-00197, strict).
+  Independent check of all 9 changed texts (texts and old and new readings only): 9 right. applyRegulation identical on main; main pull request #13 merged the same day.
+  Not the parser's (main's build, told the owner 21 Nov, not repeated): the beach roads' summer fee taxa 9 ×10 (the build keeps the city's t 0; matters from 1 June), the
+  inverted 16–08 cleaning windows in `s` ×9 strict and ×6 unsure, fee hours of the text against the fee table's ×5 (Hemmansvägen, Stralsundsgatan, Tullgårdsgatan, Atlasmuren, Frejgatan).
+  Not settled by the text, the safe side stands, do not read again: "Parkering är dock tillåten <night> jämna/udda veckor 1 maj - 31 oktober" after a night ban ×7 (Rålambsvägen,
+  Stagneliusvägen, Gjörwellsgatan, Adlerbethsgatan: the city's own cleaning record says the opposite weeks of the text, so the ban stays every week); disabled bays with "Parkering
+  är dock tillåten under högst N tim" ×6 strict and ×5 unsure (kept reserved, the standing rule; the city's record opens some of them Mon–Fri); Skönviksvägen's "Tillåtelsen
+  gäller … 08.00 - 18.00" with nothing said about other hours; Skarpögatan's diplomats' bay on weekdays; texts that name the same day type twice (Hornsgatan, Kungstensgatan,
+  Margaretavägen, Hammarbybacken: flagged as slips); Rangstaplan's "taxa 10 kr/tim" with two free hours (no such fee table: shown free, 1 line). End dates in 2027 ×5 are
+  handled when they pass (the nightly build drops an ended regulation).
+  finished: every file in sweep/findings (waves 1–27): each row is fixed, refuted, or written up above as app or build side or as not settled by the text. Project 0 is ticked.
 
-### 1. [ ] The app allows more than the sign: flagged lines
-The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:
-`--check limitMissing` (text has "högst N tim", the line has no limit; 189 regulations on 20 Nov),
-`--check weekdayBanMissing` (text names a weekday, the line has no ban that day),
-`--check feeMissing`, `--check feeHoursUnread`, `--check banButPermission`.
-A check's count is a lead, not an error count: many rows are right once the text is read (the weekday is an exception,
-the limit belongs to another paragraph). Fix the sentence shapes behind the real ones.
-Exit: every check above has an empty pool (run `node cities/rdt-audit.mjs` first so `audit.json` is current).
-
-Log:
-
-### 2. [ ] Read every regulation in the towns where people use the app
-Outside Stockholm, Göteborg and Malmö the live users are few and concentrated, so these towns can be read completely.
-Batches of 240 with `--only`, one group at a time, in this order:
-1. `uppsala,solna,sollentuna,upplands-vasby` (1,875 unread regulations on 20 Nov; read in full by sweep wave 1, 20 Nov)
-2. `nacka,sundbyberg,jarfalla,huddinge,taby,danderyd,lidingo`
-3. `haninge,tyreso,botkyrka,sodertalje,varmdo`
-4. `vasteras,orebro,linkoping,norrkoping,helsingborg,jonkoping,lund,umea,gavle,eskilstuna,karlstad,vaxjo,halmstad,sundsvall`
-The daily measuring run re-ranks this order once a week from where street taps come from; follow the order written
-here when the run starts. A group is finished when its pool is empty; say so in the log with the group's result
-(correct / stricter / looser / grey over all its batches).
-Exit: groups 1–3 finished. Group 4 is worked only when nothing else in the queue is open.
-
-Log:
-
-### 3. [ ] Sentences the parser does not read
-Regulations whose text has a sentence shape the parser skips (their register data is shown unverified):
-`--unread` (1,833 unread regulations on 20 Nov). Before drawing, run `node cities/rdt-unread-scan.mjs` and note the
-most common shapes: teach the parser the common ones first, then draw. A shape the parser cannot settle goes grey,
-never a guess.
-Exit: the pool is empty, or two batches in a row teach the parser nothing new (then the rest is one-off wording).
-
-Log:
-
-### 4. [ ] Fee around the clock
-`--check feeAllDay` (2,006 lines in 43 municipalities, 750 unread regulations on 20 Nov). Most texts give fee hours,
-or point to a fee table ("taxa") whose hours are in another regulation of the same municipality. Find the general
-rule per municipality (where its fee hours are written) rather than line by line. When the hours cannot be found in
-any text, the line keeps "fee – see the sign" (`fu`), never a guessed table.
-Exit: the pool is empty.
-
-Log:
-
-### 5. [ ] Two regulations on one stretch
-The audit's `conflict` (a ban line and a permission line from different regulations on the same stretch, 3,039 lines)
-and `dup` (the same line drawn twice from different regulations, 2,288 lines). The map shows one line and a tap
-answers with either regulation. This project is design first, then small safe steps:
-- Batch 1: no fixes. Draw 120 pairs from `audit.json` (`checks.conflict.rows`, `checks.dup.rows`), read BOTH texts
-  of each pair, and sort them: (a) the older regulation is replaced by the newer one for the same stretch and side,
-  (b) the two sides of the street, (c) a street ban plus a permission for marked bays (the permission is right where
-  the bays are: usually nothing to fix), (d) a temporary and a permanent regulation (rdt-temp's job), (e) other.
-  Write the shares and five examples per class here, and a short plan for the largest safe class.
-- Later batches: one class per batch, as a pipeline step with tests (like `rdt-strips.mjs` and `rdt-temp.mjs`).
-  For (b): move each line a few metres to its own side only when the text names the side ("norra sidan", house
-  numbers on one side) and the line's direction makes the side unambiguous; otherwise leave it. For (a): drop the
-  older line only when the newer text repeals it by name or covers the same stretch, side and kind of rule.
-  After applying, read 30 changed pairs against both texts; under 95 % confirmed, revert and write why.
-- What only the app can solve (showing both answers for one tap) is written up for the owner, not built here.
-Exit: classes (a) and (b) handled or shown unsafe, with the counts before and after.
-
-Log:
-
-## Done
