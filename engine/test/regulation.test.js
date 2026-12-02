@@ -2404,3 +2404,39 @@ test('sweep findings batch 15 (Stockholm): "Övrig tid får inte parkeras" close
   assert.deepEqual(r.limits, [{ dt: ['vardag'], a: 480, b: 960, max: 15 }]);
   assert.deepEqual(r.bans, []);
 });
+
+test('project 3 batch 1: sentences that say where a ban holds or which vehicles on duty are exempt carry no rule; the ban stands and the text counts as read', () => {
+  // 0163 2021-77 Sollentuna Kung Agnes väg and 1496 2019-00342 Skövde: the line was a service or taxi bay with no ban
+  for (const tail of ['Förbudet gäller inte tjänstefordon till godsmottagningsrum och soprum Testvägen 18-22.', 'Förbudet gäller inte beställd taxi.', 'Förbudet gäller inte servicefordon.', 'Förbudet gäller inte Räddningstjänstens fordon. 3 §.',
+    'Förbudet gäller inte markerade parkeringsplatser.', 'Förbudet omfattar inte markerade parkeringsplatser.', 'Förbudet gäller inte för särskild angivna parkeringsplatser.', 'Förbudet gäller inte på markerad parkeringsplats', 'Gäller ej särskilt utmärkta platser.',
+    'Förbudet gäller gatans båda sidor.', 'Gäller båda sidor.', 'Förbudet gäller i båda färdriktningarna.', 'Förbudet gäller västra sidan', 'Förbudet gäller om inget annat har föreskrivits för en viss plats eller sträcka.', 'Gäller ej fordon med tillstånd.',
+    'Förbudet gäller inte vid av och pålastning under vardagar mellan klockan 07 och 13 utom dag före sön- och helgdag.']) {
+    const r = parseRegulation(wrap(`På markerad sträcka på Testgatan enligt kartbild får fordon inte stannas eller parkeras. ${tail}`));
+    assert.deepEqual(r.bans, [{ a: 0, b: 1440 }], tail); assert.deepEqual(r.unread, [], tail); assert.equal(r.reserved, false, tail);
+  }
+  // a sentence that gives the ban other hours is still a rule, and one that opens the marked bays to parking with a limit is not swallowed
+  assert.notDeepEqual(parseRegulation(wrap('På Testgatan får fordon inte parkeras. Förbudet gäller vardagar klockan 08.00 - 17.00.')).bans, [{ a: 0, b: 1440 }]);
+  // a ban that leaves out disabled bays on the stretch stays unread: one line cannot hold the ban and the bays (independent check, 2 Dec: Burlöv 1231 2015-226, Simrishamn 1291 2010-38)
+  assert.equal(parseRegulation(wrap('På Testgatan får fordon inte parkeras. Förbudet gäller inte på 4 särskilt markerade platser reserverade för fordon som används för befordran av rörelsehindrad med parkeringstillstånd.')).unread.length, 1);
+  assert.equal(parseRegulation(wrap('På Testgatan får fordon inte parkeras. Förbudet gäller inte markerade parkeringsplatser där parkering är tillåten under högst 30 min i följd.')).unread.length, 1);
+});
+
+test('project 3 batch 1: how to stand, how the bay is signed and which general rule a permission departs from carry no rule', () => {
+  // 0484 2019-022 Eskilstuna Norra hamn (a ban lay where the text permits parking), 0380 2022-842 Uppsala Islandsgatan (grey)
+  const a = parseRegulation(wrap('På norra sidan av Testhamnen får fordon, med avvikelse från Testkommuns lokala trafikföreskrifter (0484 2019:014) om område med förbud att parkera, parkeras. Vägmärke T 21-3 gäller.'));
+  assert.deepEqual(a.unread, []); assert.deepEqual(a.bans, []);
+  for (const tail of ['Parkering ska ske under sned vinkel mot vägens längdriktning.', 'Parkering skall ske inom för ändamålet markerade rutor.', 'Vid parkering enligt 2- 4 §§ ska parkeringsskiva eller motsvarande användas.', 'Tillåtelsen gäller parkering mot avgift.',
+    'Tillåtelsen gäller med avvikelse från trafikförordningen (1998:1276) 3 kap 53 § 2 om stannande eller parkering i en vägkorsning.']) {
+    const r = parseRegulation(wrap(`På markerad sträcka på Testgatan enligt kartbild får fordon parkeras under högst 2 tim i följd. ${tail}`));
+    assert.deepEqual(r.unread, [], tail); assert.deepEqual(r.limits, [{ a: 0, b: 1440, max: 120 }], tail);
+  }
+});
+
+test('project 3 batch 1: "vardagar, utom lördagar, mellan klockan och 07.30 16.00" is Monday to Friday 07.30-16.00; a misspelt "Tidsbegränsningen" is read', () => {
+  // 2409 2010-0023 Robertsfors Tundalsskolan: the ban was shown at all hours Monday to Friday
+  const r = parseRegulation(wrap('På Testskolans skolområde i Testby får fordon inte parkeras. Förbudet gäller inte för särskild angivna parkeringsplatser. Förbudet gäller vardagar, utom lördagar, mellan klockan och 07.30 16.00.'));
+  assert.deepEqual(r.bans, [{ dt: ['vardag'], a: 450, b: 960 }]); assert.deepEqual(r.unread, []);
+  // 1292 2015-00206 Ängelholm Järnvägsgatan
+  const l = parseRegulation(wrap('På markerad sträcka på Testgatan enligt kartbild får fordon parkeras under högst 15 min i följd. Tisdbegränsningen gäller alla dagar mellan kl 09.00 - 22.00.'));
+  assert.deepEqual(l.unread, []); assert.equal(l.limits.length > 0 && l.limits.every((w) => w.a === 540 && w.b === 1320 && w.max === 15), true);
+});

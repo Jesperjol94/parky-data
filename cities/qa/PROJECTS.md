@@ -21,31 +21,6 @@ No personal data in this file.
 
 ## Queue
 
-### 1. [ ] The app allows more than the sign: flagged lines
-The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:
-`--check limitMissing` (text has "högst N tim", the line has no limit; 189 regulations on 20 Nov),
-`--check weekdayBanMissing` (text names a weekday, the line has no ban that day),
-`--check feeMissing`, `--check feeHoursUnread`, `--check banButPermission`.
-A check's count is a lead, not an error count: many rows are right once the text is read (the weekday is an exception,
-the limit belongs to another paragraph). Fix the sentence shapes behind the real ones.
-Exit: every check above has an empty pool (run `node cities/rdt-audit.mjs` first so `audit.json` is current).
-
-Log:
-
-### 2. [ ] Read every regulation in the towns where people use the app
-Outside Stockholm, Göteborg and Malmö the live users are few and concentrated, so these towns can be read completely.
-Batches of 240 with `--only`, one group at a time, in this order:
-1. `uppsala,solna,sollentuna,upplands-vasby` (1,875 unread regulations on 20 Nov; read in full by sweep wave 1, 20 Nov)
-2. `nacka,sundbyberg,jarfalla,huddinge,taby,danderyd,lidingo`
-3. `haninge,tyreso,botkyrka,sodertalje,varmdo`
-4. `vasteras,orebro,linkoping,norrkoping,helsingborg,jonkoping,lund,umea,gavle,eskilstuna,karlstad,vaxjo,halmstad,sundsvall`
-The daily measuring run re-ranks this order once a week from where street taps come from; follow the order written
-here when the run starts. A group is finished when its pool is empty; say so in the log with the group's result
-(correct / stricter / looser / grey over all its batches).
-Exit: groups 1–3 finished. Group 4 is worked only when nothing else in the queue is open.
-
-Log:
-
 ### 3. [ ] Sentences the parser does not read
 Regulations whose text has a sentence shape the parser skips (their register data is shown unverified):
 `--unread` (1,833 unread regulations on 20 Nov). Before drawing, run `node cities/rdt-unread-scan.mjs` and note the
@@ -54,6 +29,7 @@ never a guess.
 Exit: the pool is empty, or two batches in a row teach the parser nothing new (then the rest is one-off wording).
 
 Log:
+- 2026-12-02 · batch 1. Scan before: 2,057 lines of 1,347 regulations have an unread sentence (238 lines "no rule text"; no other shape holds more than 20 lines: a long tail). The `--unread` pool held 1 unreviewed regulation (Kristianstad 1290 2008-10195, correct), so the batch was drawn another way: every line that would change if its unread sentences said nothing (a trial copy of the parser, never applied) = 209 regulations / 325 lines, read by five reviewers against the text. Their verdicts on today's lines, line-weighted: 95 correct, 82 stricter, 64 looser, 70 grey-ok, 14 unsure (a picked set, not a sample; verdicts are leads). Ignoring every unread sentence would break as much as it mends (36 regulations get worse), so only named shapes were taught, each with a test: where a ban holds ("Förbudet gäller inte markerade parkeringsplatser", "… omfattar inte …", "Gäller båda sidor", "Förbudet gäller västra sidan", "… i båda färdriktningarna"), exemptions for vehicles on duty ("… inte servicefordon / beställd taxi / tjänstefordon till … / Räddningstjänstens fordon", "Gäller ej fordon med tillstånd"), the loading exemption written "vid av och pålastning …" with its own hours (Kristianstad), "Förbudet gäller om inget annat har föreskrivits …", how to stand or sign ("Parkering ska ske under sned vinkel …", "Vägmärke T 21-3 gäller", "Vid parkering enligt 2- 4 §§ ska parkeringsskiva … användas", "Parkeringsytans centrumkoordinater är …"), "Tillåtelsen gäller med avvikelse från trafikförordningen …", "Tillåtelsen gäller parkering mot avgift", a misspelt "Tisdbegränsningen"/"Tidsbegräsningen", and Robertsfors' "vardagar, utom lördagar, mellan klockan och 07.30 16.00". 100 regulations (173 lines) are now fully read; 33 lines of 20 regulations changed (u 23: 22 un-greyed, 1 greyed; f 10; v 5; t 3): Sollentuna Kung Agnes väg and Skövde Slingvägen ×2 get their stopping ban (were a service and a taxi bay with no ban: looser), Örnsköldsvik Skyttegatan gets its winter ban and fee hours, Eskilstuna Norra hamn loses a ban the text lifts, Robertsfors Tundalsskolan ×5 banned Mon–Fri 07.30–16 instead of all day, Åsele's two dangerous-goods bays reserved. Independent check of all 22 changed regulations: 20 confirmed, 2 not (Burlöv 1231 2015-226 and Simrishamn 1291 2010-38: a ban that leaves out disabled bays lost the reservation; that pattern was taken out, a test keeps it unread). After: 1,884 lines of 1,247 regulations unread. Pool: 0 unreviewed, but NOT ticked: this batch taught the parser 20 shapes, and `cities/qa/unread-batch1.jsonl` holds the reviewers' rows for the 189 regulations not changed (24 looser, 45 stricter as leads, each with the unread sentence and a proposed general fix). Next batch: work that file's open rows, looser first (Danderyd's residents' bays ×24 lines without the 24 h limit at weekends, Rättvik week-number ban ×4, Sjöbo, the fee-hour rows of Skövde, Kungsbacka, Jönköping, Vaxholm, Sundbyberg, Eskilstuna), then the hours sentences with a misspelt or unusual subject ("Tidsbegränsning gäller …", "Beslutet gäller vardagar …", "Föreskriften gäller vardagar (måndag-fredag) …"). The exit rule's "two batches in a row teach nothing new" decides when to tick.
 
 ### 4. [ ] Fee around the clock
 `--check feeAllDay` (2,006 lines in 43 municipalities, 750 unread regulations on 20 Nov). Most texts give fee hours,
@@ -84,6 +60,33 @@ Exit: classes (a) and (b) handled or shown unsafe, with the counts before and af
 Log:
 
 ## Done
+
+### 1. [x] The app allows more than the sign: flagged lines
+The audit's "looser" leads, smallest and most harmful first. One batch per check, in this order:
+`--check limitMissing` (text has "högst N tim", the line has no limit; 189 regulations on 20 Nov),
+`--check weekdayBanMissing` (text names a weekday, the line has no ban that day),
+`--check feeMissing`, `--check feeHoursUnread`, `--check banButPermission`.
+A check's count is a lead, not an error count: many rows are right once the text is read (the weekday is an exception,
+the limit belongs to another paragraph). Fix the sentence shapes behind the real ones.
+Exit: every check above has an empty pool (run `node cities/rdt-audit.mjs` first so `audit.json` is current).
+
+Log:
+- 2026-12-02 · no batch could be drawn: after `node cities/rdt-audit.mjs`, `--check limitMissing`, `weekdayBanMissing`, `feeMissing`, `feeHoursUnread` and `banButPermission` each answer "0 regulations: nothing unread is left in this pool" (the sweeps of 20–27 Nov read every flagged regulation, and project 0 worked their findings). The audit still counts limitMissing 345, weekdayBanMissing 123, banButPermission 86, feeMissing 12, feeHoursUnread 4: leads on regulations already read, not unread ones. Exit rule met, ticked.
+
+### 2. [x] Read every regulation in the towns where people use the app
+Outside Stockholm, Göteborg and Malmö the live users are few and concentrated, so these towns can be read completely.
+Batches of 240 with `--only`, one group at a time, in this order:
+1. `uppsala,solna,sollentuna,upplands-vasby` (1,875 unread regulations on 20 Nov; read in full by sweep wave 1, 20 Nov)
+2. `nacka,sundbyberg,jarfalla,huddinge,taby,danderyd,lidingo`
+3. `haninge,tyreso,botkyrka,sodertalje,varmdo`
+4. `vasteras,orebro,linkoping,norrkoping,helsingborg,jonkoping,lund,umea,gavle,eskilstuna,karlstad,vaxjo,halmstad,sundsvall`
+The daily measuring run re-ranks this order once a week from where street taps come from; follow the order written
+here when the run starts. A group is finished when its pool is empty; say so in the log with the group's result
+(correct / stricter / looser / grey over all its batches).
+Exit: groups 1–3 finished. Group 4 is worked only when nothing else in the queue is open.
+
+Log:
+- 2026-12-02 · no batch could be drawn: the pools of groups 1, 2 and 3 are empty (`--only` answers 0 unread for each; all were read in full by the sweep waves, whose findings were project 0). No per-group result can be given from batches of this project; the sweeps' rows are in `sweep/findings/`. Exit rule met (groups 1–3 finished), ticked. Group 4 stays the fallback when the queue is empty.
 
 ### 0. [x] Findings of the sweeps
 A sweep (`sweep/README.md`) reads thousands of regulations with many readers at once and writes what it finds to

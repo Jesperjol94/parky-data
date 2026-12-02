@@ -395,6 +395,8 @@ function sentences(t) {
   // regulation was written; a place followed straight by "parkeras" is that permission (sweep wave 1: Uppsala Eriksbergsvägen, Råbyvägen)
   t = t.replace(/(^|[.;]\s+|\d\s*§\s+)((?:På|Inom) (?:(?!\b(?:får|inte|ej|ska|skall)\b)[^.;])*?(?:som anges i kartan|enligt (?:markering (?:på|i) )?kartbild(?:en)?))\s+(?=parkeras\b)/g, '$1$2 får fordon ');
   t = t.replace(/\b([Ff]år (?:fordon|personbil(?:ar)?)) stannas (under )?högst\b/g, '$1 parkeras $2högst'); // "får fordon stannas under högst 24 tim i följd": a longest stay for stopping holds for parking too (QA 18 Nov round 37: Gotland Mellangatan had its 24 h limit in the fee hours only)
+  t = t.replace(/\bvardag(?:ar)?, utom lördag(?:ar)?,(?= )/gi, 'vardag utom dag före sön- och helgdag').replace(/\bmellan klockan och (\d{1,2}[.:]\d{2}) (\d{1,2}[.:]\d{2})\b/gi, 'mellan klockan $1 - $2'); // "Förbudet gäller vardagar, utom lördagar, mellan klockan och 07.30 16.00": Monday to Friday, and the "och" has slipped before the hours (project 3 batch 1: Robertsfors Tundalsskolan)
+  t = t.replace(/\bTi(?:sdbegränsningen|dsbegräsningen)(?= gäller\b)/g, 'Tidsbegränsningen'); // misspelt subject (project 3 batch 1: Ängelholm Järnvägsgatan, Vimmerby ×4 stayed unread)
   t = t.replace(/\b(Förbudet(?: att parkera)?) i paragraf (?=gäller\b)/g, '$1 '); // "Förbudet att parkera i paragraf gäller …": the paragraph number is missing (QA 18 Nov round 35: Uppsala Hällbygatan's night ban unread) // "Tillåtelsen i 1§ gäller …": a glued paragraph sign hid the sentence's subject (QA 14 Nov round 25: Hudiksvall)
   t = t.replace(/\b(får (?:endast )?fordon med resande\b[^.,]*), (?=parkeras\b)/gi, '$1 '); // "får fordon med resande med tåg eller buss, parkeras": keep the group when the comma clause is cut below (Alvesta)
   t = t.replace(/,\s*med avvikelse från ([^.]*?trafikföreskrifter[^.]*?),\s*[A-ZÅÄÖ][a-zåäö]+(?: [A-ZÅÄÖ][a-zåäö]+)?\s+(parkeras|stannas)\b/g, (z, mid, v) => (/\b(?:inte|ej|får)\b/i.test(mid) ? z : ` ${v}`)); // the cited regulation's title ends in the town after a comma: "får fordon, med avvikelse från (0861 2018 : 120) om … förbud att parkera på norra sidan av Kyrkogårdsgatan, Mönsterås parkeras" (QA 27 Nov: Mönsterås Kyrkogårdsgatan drawn as a ban)
@@ -449,7 +451,26 @@ function sentences(t) {
   return t.replace(/(\d)\.(\d)/g, '$1§DOT§$2').split(/(?<=[.;])\s+(?=[A-ZÅÄÖ])/).map((s) => s.replace(/§DOT§/g, '.').trim()).filter(Boolean);
 }
 
+// Project 3 batch 1 (2 Dec): sentences that say where a ban holds, which vehicles on duty are exempt, how to stand or how the rule is signed. They carry no rule for a
+// parked car, but one of them left the whole text unread, so the line kept the register's reading (Sollentuna Kung Agnes väg and Skövde Rådhusgatan showed a service or
+// taxi bay with no ban, Eskilstuna a ban where the text permits parking, Uppsala Islandsgatan and Kristianstad's loading stretches were grey). A paragraph number left at
+// the end of the sentence ("… fordon. 3 §.") is dropped before the test.
+const NO_RULE_WHERE = [
+  /^(?:Förbudet|Parkeringsförbudet)(?: i \d+ ?§)? (?:gäller|omfattar) (?:inte|ej) (?:(?:parkering )?(?:på|inom|i|för) )?(?:de |den )?(?:(?:två|tre|fyra|fem|\d+) )?(?:särskilt? |särskild )?(?:markerade?|utmärkta?|anvisade?|angivna|anordnade?) (?:parkerings|uppställnings|p-)?(?:plats(?:er|erna|en)?|rutor(?:na)?|fickor(?:na)?)\.{0,2}$/i,
+  /^(?:Förbudet )?Gäller (?:inte|ej) (?:på )?(?:särskilt )?(?:markerade|utmärkta|anvisade) (?:parkerings)?platser\.?$/i,
+  /^Förbudet gäller (?:inte|ej) fordon som parkera(?:ts|s) (?:i|på) (?:en )?särskilt anordnade? parkerings(?:fickor|ficka|plats(?:er)?)\.{0,2}$/i,
+  /^(?:(?:Förbudet|Parkeringsförbudet|Tillåtelsen) )?gäller (?:på )?(?:gatans |vägens |infartsvägens )?(?:båda|både) sid(?:or|orna)(?: av (?:gatan|vägen))?\.?$/i,
+  /^Förbudet gäller i båda färdriktningarna\.?$/i, /^Förbudet gäller (?:norra|södra|östra|västra) sidan\.?$/i,
+  /^Förbudet gäller (?:inte|ej) (?:för )?(?:servicefordon|beställd taxi|räddningstjänstens fordon|tjänstefordon\b[^.]*)\.?$/i,
+  /^Förbudet gäller om inget annat (?:har )?föreskrivits\b[^.]*\.?$/i, /^Gäller (?:inte|ej) fordon med tillstånd\.?$/i,
+  /^Vägmärke T ?\d+(?:[- ]\d+)? gäller\.?$/i, /^Parkering (?:ska|skall) ske inom för ändamålet markerade rutor\.?$/i, /^Parkering (?:ska|skall) ske under sned vinkel\b[^.]*\.?$/i,
+  /^Vid parkering enligt [\d\s,§och-]+ (?:ska|skall) parkeringsskiva(?: eller motsvarande)? användas\.?$/i, /^Parkeringsytans centrumkoordinater är\b/i,
+  /^Tillåtelsen gäller med avvikelse från (?:SFS )?trafikförordning(?:en)?\b[^.]*(?:\.(?=\d)[^.]*)*\.?$/i,
+  /^Tillåtelsen gäller parkering mot avgift\.?$/i, // the fee is in the data (Örnsköldsvik)
+  /^Förbudet gäller (?:inte|ej) vid (?:av|på)-? (?:och|eller) (?:av|på)lastning\b(?![^.]*\bparkering\b)/i, // "… vid av och pålastning under vardagar mellan klockan 07 och 13": the loading exemption's own hours, the ban stands
+];
 const IGNORE = [
+  { test: (s) => { const x = String(s).replace(/\s*\d+\s*§\.?\s*$/, '').trim(); return NO_RULE_WHERE.some((r) => r.test(x)); } },
   /^Tillåtelsen gäller (?:endast )?inom markerade platser\.?$/i, /^Tillåtelsen gäller (?:inte|ej) på laddplats(?:er|erna)?\.?$/i, /^Övrig tid är parkering(?:en)? (?:ej|inte) tidsbegränsad\.?$/i, /^Förbudet gäller (?:inte|ej) fordon i taxitrafik\.?$/i, /^Förbudet gäller (?:inte|ej) (?:för |på )?särskilt anordnade parkeringsplatser[ .]*$/i, /^Förbudet gäller (?:inte|ej) släpfordon\.?$/i, // where to stand, the charging bays' own rule, no limit at other times, an exemption: no rule of their own (sweep findings batch 10: Sjöbo ×4, Vellinge Stortorget, Gällivare, Norrköping Drottninggatan)
   /^Parkering tillåts endast inom (?:skyltad utsträckning|markerade platser)/i, /^Parkeringen vinterunderhålls (?:ej|inte)/i, /^Parkering får endast ske enligt uppsatt skyltning(?: och datumparkering gäller (?:ej|inte))?\.?$/i, /^I övrigt fritt\.?/i, // where to stand or who clears the snow: no rule (sweep: Kiruna, Luleå, Svedala texts stayed unread for these alone)
   /^(?:Personbil klass (?:II|2)|Släpfordon|Husvagn(?:ar)?)(?: och (?:släpfordon|personbil klass (?:II|2)|husvagn(?:ar)?))? får (?:inte|ej) parkeras\.?$/i, // motorhomes and trailers: no rule for cars (Tanum, Gotland)
