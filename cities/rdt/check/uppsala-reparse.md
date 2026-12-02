@@ -1,7 +1,7 @@
 # Uppsala: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-01. 2550 segments: 2550 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 2539, partly read 11. Verified equal 1764, filled from text 7, text stricter 0, disputed 0, expired 0, text without rules 760, multi-part texts (not compared) 0.
+Run 2026-12-02. 2550 segments: 2550 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 2538, partly read 11. Verified equal 1763, filled from text 7, text stricter 0, disputed 0, expired 1, text without rules 760, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -13,3 +13,4 @@ Fully read 2539, partly read 11. Verified equal 1764, filled from text 7, text s
 | 0380 2021-61 | Östra Ågatan | uncertain → {"l":[{"a":0,"b":1440,"max":240}],"v":"rörelsehindrade"} | filled from text |
 | 0380 2022-424 | Soldathemsvägen | uncertain → {"l":[{"a":0,"b":1440,"max":240}],"v":"rörelsehindrade"} | filled from text |
 | 0380 2024-211 | Vanadisgatan | uncertain → permitted (fee) | filled from text |
+| 0380 2026-544 | Sturegatan | expired 2026-12-01 | now uncertain |
