@@ -1,40 +1,40 @@
   ...
 # Subtest: a suspension that names another place than the cited regulation is a mistyped number: left alone
-ok 48 - a suspension that names another place than the cited regulation is a mistyped number: left alone
+ok 49 - a suspension that names another place than the cited regulation is a mistyped number: left alone
   ---
-  duration_ms: 0.241355
+  duration_ms: 0.189283
   type: 'test'
   ...
 # Subtest: roadworks: a temporary all-day ban is laid on the older lines along it, and lifted when it ends
-ok 49 - roadworks: a temporary all-day ban is laid on the older lines along it, and lifted when it ends
+ok 50 - roadworks: a temporary all-day ban is laid on the older lines along it, and lifted when it ends
   ---
-  duration_ms: 9.681676
+  duration_ms: 4.689502
   type: 'test'
   ...
 # Subtest: roadworks: the opposite side of the street, a crossing street and an uncertain ban are left alone
-ok 50 - roadworks: the opposite side of the street, a crossing street and an uncertain ban are left alone
+ok 51 - roadworks: the opposite side of the street, a crossing street and an uncertain ban are left alone
   ---
-  duration_ms: 1.976476
+  duration_ms: 1.96855
   type: 'test'
   ...
 # Subtest: roadworks: a regulation as new as the ban goes grey, one the ban names is banned, a newer temporary permission stays
-ok 51 - roadworks: a regulation as new as the ban goes grey, one the ban names is banned, a newer temporary permission stays
+ok 52 - roadworks: a regulation as new as the ban goes grey, one the ban names is banned, a newer temporary permission stays
   ---
-  duration_ms: 4.483793
+  duration_ms: 3.699868
   type: 'test'
   ...
 # Subtest: cutLine cuts at distances along the line
-ok 52 - cutLine cuts at distances along the line
+ok 53 - cutLine cuts at distances along the line
   ---
-  duration_ms: 0.193445
+  duration_ms: 0.186463
   type: 'test'
   ...
-1..52
-# tests 52
+1..53
+# tests 53
 # suites 0
-# pass 50
+# pass 51
 # fail 0
 # cancelled 0
 # skipped 2
 # todo 0
-# duration_ms 267.020083
+# duration_ms 322.853981
