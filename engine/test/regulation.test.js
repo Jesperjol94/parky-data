@@ -2525,3 +2525,65 @@ test('project 3 batch 2: sentences that carry no rule for another car (a limit t
   const s = parseRegulation(wrap('1 § På den del av Testgatan som anges i kartan får fordon parkeras under högst 2 tim i följd. 2 § Tillåtelsen i paragraf gäller under vardagar utom vardag före sön- och helgdag mellan klockan 09.00 - 18.00 och vardagar före sön- och helgdag klockan 10.00 - 15.00. 3 § Övrig tid får fordon parkeras under högst 24 tim i följd. 4 § Efter anvisad parkeringstid, 1§, finns möjlighet att förlänga mot en avgift på 6 kronor per timme.'));
   assert.deepEqual(s.unread, []); assert.equal(s.limits.filter((l) => l.max === 120).length, 2); assert.equal(s.limits.some((l) => l.max === 1440 && l.dt && l.dt[0] === 'helgdag' && l.a === 0 && l.b === 1440), true);
 });
+
+test('project 3 batch 3: the words "får fordon" missing from the permission sentence, or inside its "med avvikelse från" clause', () => {
+  // 2281 2018-513 Sundsvall Storgatan: the season of the permission was lost, so the line was open (with a fee) in summer, when the area ban holds
+  const s = parseRegulation(wrap('1 § På Testgatans södra sida, enligt markering på kartbild med avvikelse från Testkommuns lokala trafikföreskrifter (2281 2010-00002) om förbud att parkera i Centrum, under tiden 1 oktober - 30 april parkeras mot avgift. Tillåtelsen ger inte rätt att parkera där det enligt trafikförordningen (1998:1276) är förbjudet att stanna och parkera. 2 § Tillåtelsen gäller under högst 2 tim i följd. Villkoret gäller vardag utom vardag före sön- och helgdag klockan 08.00 - 19.00.'));
+  assert.deepEqual(s.unread, []); assert.equal(s.permitted, true);
+  assert.deepEqual(s.bans, [{ a: 0, b: 1440, m: [[5, 1], [9, 30]] }]); assert.deepEqual(s.limits, [{ dt: ['vardag'], a: 480, b: 1140, max: 120 }]);
+  // 0680 2026-240 Jönköping Trädgårdsgatan
+  const j = parseRegulation(wrap('1 § På nordvästra sidan på Testgatan i Teststad enligt kartbilaga parkeras. Tillåtelsen ger inte rätt att stanna eller parkera där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). 2 § Avgift enligt Taxa 4 under vardag utom vardag före sön- och helgdag mellan klockan 09.00 - 18.00 och vardagar före sön- och helgdag 09.00 - 15.00.'));
+  assert.deepEqual(j.unread, []); assert.equal(j.permitted, true); assert.equal(j.taxa, 4);
+  // 1384 2026-00257 Kungsbacka Särö centrumväg
+  const k = parseRegulation(wrap('På rödmarkerade platser på Testvägen enligt kartbild, med avvikelse från Testkommuns lokala trafikföreskrifter 1384 2023:00130 om förbud att parkera får fordon, parkeras under högst 24 tim i följd under tiden vardagar utom vardag före sön- och helgdag.'));
+  assert.deepEqual(k.unread, []); assert.deepEqual(k.limits, [{ dt: ['vardag'], a: 0, b: 1440, max: 1440 }]);
+  // a bay for permit holders written without commas keeps its group: the words are not put in before "får endast sådant fordon …"
+  const d = parseRegulation(wrap('På markerad plats på Testgatan enligt kartbild med avvikelse från Testkommuns lokala trafikföreskrifter (1380 2010:00001) om förbud att parkera får endast sådant fordon som används för befordran av rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) parkeras.'));
+  assert.equal(d.reserved, true); assert.equal(d.reservedFor, 'rörelsehindrade');
+  // 1496 2024-00425 Skövde Rotegatan: "får fordon Parkering under högst …"
+  const r = parseRegulation(wrap('På markerade sträckor på Testgatan enligt kartbild får fordon Parkering under högst 24 tim i följd under tiden vardag utom vardag före sön- och helgdag klockan 00.00 - 24.00.'));
+  assert.deepEqual(r.unread, []); assert.deepEqual(r.limits, [{ dt: ['vardag'], a: 0, b: 1440, max: 1440 }]);
+});
+
+test('project 3 batch 3: the season of a ban whose sentence names the paragraph, the second side written "får fordonet inte parkeras"', () => {
+  // 2284 2023-00447 Örnsköldsvik Skogsgatan: the hours form is NOT read
+  const o = parseRegulation(wrap('1 § På Testgatans västra sida mellan A-gatan och vändplatsen får fordon inte parkeras. Förbudet ger inte rätt att stanna där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). Förbudet att parkera i paragraf 1 § gäller under tiden vardagar utom vardag före sön- och helgdag klockan 08.00 - 18.00, vardag före sön- och helgdag klockan 08.00 - 18.00 och sön- och helgdag klockan 08.00 - 18.00.'));
+  assert.equal(o.unread.length, 1); assert.deepEqual(o.bans, [{ a: 0, b: 1440 }]); // held back: the check of 3 Dec did not confirm the hours reading for this text, it stays half-read and the line keeps the register's ban
+  // 2184 2021-21 Hudiksvall Byvägen: the ban's season
+  const h = parseRegulation(wrap('1 § På norra sidan av Testvägen får fordon inte parkeras vardagar utom vardag före sön- och helgdag mellan klockan 07.00 - 16.00. 2 § Förbudet att parkera i paragraf 1§ gäller under tiden 4 juni - 30 juli.'));
+  assert.deepEqual(h.unread, []); assert.deepEqual(h.bans, [{ dt: ['vardag'], a: 420, b: 960, m: [[6, 4], [7, 30]] }]);
+  // 1460 2025-00003 Bengtsfors Gjutaregatan: one side's stopping ban stays beside the other side's weekday ban (the line had only the weekday hours)
+  const b = parseRegulation(wrap('På markerade sträckor på Testgatan enligt kartbild, på gatans högra sidan, får fordon inte stannas eller parkeras. Förbudet ger inte rätt att stanna där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). På markerad sträcka på Testgatans vänstra sidan får fordonet inte parkeras måndag - fredag kl 07-16.'));
+  assert.deepEqual(b.unread, []); assert.equal(b.bans.some((w) => w.a === 0 && w.b === 1440 && !w.w && !w.dt), true); assert.equal(b.bans.length, 6);
+});
+
+test('project 3 batch 3: limits written as a sentence of their own (Ulricehamn\'s disabled bays, "Tillåtelsen gäller endast under 3 timmar", "Tillåtelse i 1 § gäller under tiden …")', () => {
+  // 1491 2024-24 Ulricehamn Järnvägstorget: the bay stays reserved and gets its limit
+  const u = parseRegulation(wrap('1 § På norra sidan av Testtorget i Teststad får endast sådant fordon parkeras som används för befordran av rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) eller utländskt parkeringstillstånd som ger samma rätt att parkera. 2 § Vardagar utom vardag före helgdag får fordon endast parkeras i tre timmar i följd mellan klockan 08.00 och 18.00. Samt vardag före helgdag mellan klockan 08.00 och 15.00.'));
+  assert.deepEqual(u.unread, []); assert.equal(u.reserved, true); assert.equal(u.reservedFor, 'rörelsehindrade');
+  assert.deepEqual(u.limits, [{ dt: ['vardag'], a: 480, b: 1080, max: 180 }, { dt: ['fore'], a: 480, b: 900, max: 180 }]);
+  // 2284 2018-00052 Örnsköldsvik Östra Dalgatan
+  const o = parseRegulation(wrap('På särskilt markerad plats på Testgatans nordvästra sida enligt kartbild får endast sådant fordon parkeras som används för befordran av rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) eller utländskt parkeringstillstånd som ger samma rätt att parkera. Tillåtelsen gäller endast under 3 timmar. Tillåtelsen ger inte rätt att stanna eller parkera där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276)'));
+  assert.deepEqual(o.unread, []); assert.equal(o.reserved, true); assert.deepEqual(o.limits, [{ a: 0, b: 1440, max: 180 }]);
+  // 1435 2024-43 Tanum Resövägen: 4 h in the summer season, 24 h the rest of the year (the line had 4 h all year)
+  const t = parseRegulation(wrap('1 § På Testvägen får fordon parkeras. Tillåtelsen ger inte rätt att stanna eller parkera där det är förbjudet att stanna eller parkera enligt trafikförordningen (1998:1276). 2 § Tillåtelse i 1 § gäller under tiden 15 juni - 15 augusti under högst 4 tim i följd mot användande av parkeringsskiva eller motsvarande. 3 § Övrig tid får fordon parkeras under högst 24 tim i följd.'));
+  assert.deepEqual(t.unread, []); assert.deepEqual(t.limits, [{ a: 0, b: 1440, m: [[6, 15], [8, 15]], max: 240 }, { a: 0, b: 1440, m: [[8, 16], [6, 14]], max: 1440 }]);
+  // a disabled bay said with "Tillåtelse i 1 § gäller parkering av fordon med stöd av parkeringstillstånd …" is not turned into a limit for every car (0160 2023-77 Täby)
+  const d = parseRegulation(wrap('1 § Med avvikelse från Testkommuns lokala trafikföreskrifter (0160 2023:66) om stannande och parkering får fordon parkeras på Testtorget. 2 § Tillåtelse i 1 § gäller parkering av fordon med stöd av parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) eller utländska parkeringstillstånd som ger samma rätt att parkera, dock högst tre timmar i följd.'));
+  assert.equal(d.unread.length, 1); assert.deepEqual(d.limits, []);
+});
+
+test('project 3 batch 3: sentences that say where a rule holds, that it yields to other rules, or how it is signed carry no rule', () => {
+  for (const [text, key, n] of [
+    ['1 § På Testallén i Teststad får fordon inte parkeras 2 § Förbudet gäller ej om andra bestämmelser finns', 'bans', 1],
+    ['I Testbyn, på Testgatan mellan A-gatan och väg 301 får fordon parkeras under högst 30 minuter i följd. Tillåtelsen gäller endast utmärkta parkeringsplatser.', 'limits', 1],
+    ['1 § På Testvägen får fordon parkeras under högst 24 tim i följd. 2 § Tillåtelsen i 1§ gäller ej släpvagnar.', 'limits', 1],
+    ['1 § Inom markerat område i parkeringshuset får fordon parkeras under högst 24 tim i följd. 2 § Tillåtelsen enligt 1 § gäller inte på platser med annan reglering som utmärkts med vägmärken.', 'limits', 1],
+    ['På Testgatan enligt kartbild får fordon inte parkeras. Förbudet gäller inte fordon som parkeras på yta avsedd för parkering på Testgatans södra sida.', 'bans', 1],
+    ['På markerade sträckor på Testgatan enligt kartbild får fordon parkeras under högst 15 min i följd. Tidsbegränsningen gäller under tiden vardag utom vardag före sön- och helgdag klockan 06.00 - 18.00. Övrig tid parkering.', 'limits', 1],
+    ['1 § På östra sidan av Testgatan får fordon inte parkeras. 2 § Tillåten parkering på markerade parkeringsplatser.', 'bans', 1],
+  ]) { const p = parseRegulation(wrap(text)); assert.deepEqual(p.unread, [], text); assert.equal(p[key].length, n, text); }
+  // the exemption for a disabled bay inside a ban is still not read as nothing (the check of 2 Dec: Simrishamn, Burlöv)
+  const s = parseRegulation(wrap('1 § På Testvägens östra sida får fordon inte stannas eller parkeras. 2 § Förbudet gäller inte fordon som parkeras på en särskilt anordnad parkeringsplats och som används för transport av rörelsehindrade med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276).'));
+  assert.equal(s.unread.length, 1);
+});

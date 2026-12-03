@@ -406,7 +406,23 @@ function sentences(t) {
   // the verb let the "med avvikelse från …," cut below take the residents with it, and the rest read as a sentence for nobody (Danderyd Klubbvägen)
   t = t.replace(/(\bboende\b[^.]{0,300}?(?:tillstånd|behörighetsbevis) (?:har )?utfärdats),(\s+parkeras\b)/g, '$1$2');
   t = t.replace(/\bTi(?:sdbegränsningen|dsbegräsningen)(?= gäller\b)/g, 'Tidsbegränsningen'); // misspelt subject (project 3 batch 1: Ängelholm Järnvägsgatan, Vimmerby ×4 stayed unread)
-  t = t.replace(/\b(Förbudet(?: att parkera)?) i paragraf (?=gäller\b)/g, '$1 '); // "Förbudet att parkera i paragraf gäller …": the paragraph number is missing (QA 18 Nov round 35: Uppsala Hällbygatan's night ban unread) // "Tillåtelsen i 1§ gäller …": a glued paragraph sign hid the sentence's subject (QA 14 Nov round 25: Hudiksvall)
+  t = t.replace(/\b(Förbudet(?: att parkera)?) i paragraf (?=gäller\b)/g, '$1 ');
+  // Project 3 batch 3 (3 Dec): slips that left the main sentence or its hours unread, so the line kept the register's reading
+  // "Förbudet att parkera i paragraf 1 § gäller under tiden 4 juni - 30 juli": the ban's season, with the paragraph named (Hudiksvall Byvägen)
+  t = t.replace(/\b(Förbudet(?: att parkera)?) i paragraf \d+ ?§ (?=gäller under tiden \d{1,2} [a-zåäö]+ ?[-–])/g, '$1 '); // the season only: with hours ("… gäller under tiden vardagar … 08.00 - 18.00", Örnsköldsvik Skogsgatan 2284 2023-00447) the independent check of 3 Dec did not confirm the reading (the text's next sentence, "… 02.00- 08.00 och jämna datum", can be read two ways), so that text stays half-read
+  // "På X enligt kartbild[, med avvikelse från …,] [under tiden 1 oktober - 30 april] parkeras [mot avgift / under högst 24 tim i följd]": the words "får fordon" are
+  // missing or sit inside the "med avvikelse från …" clause. The sentence can only be the permission (it names a place and ends in the verb, nothing is forbidden in it),
+  // so the words go back in (Sundsvall Storgatan: open with a fee in summer too, when the area ban holds; Jönköping Trädgårdsgatan; Kungsbacka Särö centrumväg ×6)
+  t = t.replace(/(^|[.§]\s+)((?:På|Inom) (?:[^.§]|\.(?=\d))*?\benligt (?:markering på )?kart(?:bild|bilaga|bilagan|an)\b),?( med avvikelse från (?:[^.§,]|\.(?=\d))*?(?:trafikföreskrifter|\(\d{4} \d{4}[:-]\d+\))(?:[^.§,]|\.(?=\d))*?)?(?:,| får fordon,)?( under tiden \d{1,2} [a-zåäö]+ ?[-–] ?\d{1,2} [a-zåäö]+)? parkeras\b/g,
+    (z, pre, head, avv, season) => (/\b(?:får|ska|skall|inte|ej|endast)\b/i.test(head + (avv || '')) ? z : pre + head + ' får fordon' + (season || '') + ' parkeras'));
+  t = t.replace(/\bfår fordon Parkering (?=under högst \d)/g, 'får fordon parkeras '); // "får fordon Parkering under högst 24 tim i följd" (Skövde Rotegatan)
+  t = t.replace(/\bfår fordonet (?=(?:inte|ej) (?:stannas eller )?parkeras\b)/g, 'får fordon '); // "får fordonet inte parkeras måndag - fredag kl 07-16": the second side of the street, after the first side's stopping ban (Bengtsfors Gjutaregatan: one line for both sides showed only the weekday hours; both bans now stand, the stricter side decides)
+  t = t.replace(/\bTillåtelse (?=i \d+ ?§ gäller under tiden \d)/g, 'Tillåtelsen '); // "Tillåtelse i 1 § gäller under tiden …" (Tanum Resövägen)
+  t = t.replace(/\bTillåtelsen gäller endast under (\d{1,2}) (timmar|timme|tim|minuter|min)\.(?=\s|$)/g, 'Tillåtelsen gäller under högst $1 $2 i följd.'); // "Tillåtelsen gäller endast under 3 timmar." (Örnsköldsvik Östra Dalgatan's disabled bay was drawn as a ban)
+  // Ulricehamn's disabled bays: "2 § Vardagar utom vardag före helgdag får fordon endast parkeras i tre timmar i följd mellan klockan 08.00 och 18.00. Samt vardag före
+  // helgdag mellan klockan 08.00 och 15.00.": the bay's limit and its hours, written as a sentence of its own and a loose end (×5, the limit was missing)
+  t = t.replace(/\b(Vardagar utom vardag före (?:sön- och )?helgdag) får fordon endast parkeras i (\d{1,2}|en|två|tre|fyra|fem|sex) (timmar|timme|tim) i följd (mellan klockan \d{1,2}[.:]\d{2} och \d{1,2}[.:]\d{2})\.\s+Samt (vardag före (?:sön- och )?helgdag mellan klockan \d{1,2}[.:]\d{2} och \d{1,2}[.:]\d{2})\./g,
+    (z, d1, n, u, h1, rest) => 'Tillåtelsen gäller dock högst ' + n + ' ' + u + ' i följd. Villkoret gäller ' + d1.toLowerCase() + ' ' + h1 + ' och ' + rest + '.'); // "Förbudet att parkera i paragraf gäller …": the paragraph number is missing (QA 18 Nov round 35: Uppsala Hällbygatan's night ban unread) // "Tillåtelsen i 1§ gäller …": a glued paragraph sign hid the sentence's subject (QA 14 Nov round 25: Hudiksvall)
   t = t.replace(/\b(får (?:endast )?fordon med resande\b[^.,]*), (?=parkeras\b)/gi, '$1 '); // "får fordon med resande med tåg eller buss, parkeras": keep the group when the comma clause is cut below (Alvesta)
   t = t.replace(/,\s*med avvikelse från ([^.]*?trafikföreskrifter[^.]*?),\s*[A-ZÅÄÖ][a-zåäö]+(?: [A-ZÅÄÖ][a-zåäö]+)?\s+(parkeras|stannas)\b/g, (z, mid, v) => (/\b(?:inte|ej|får)\b/i.test(mid) ? z : ` ${v}`)); // the cited regulation's title ends in the town after a comma: "får fordon, med avvikelse från (0861 2018 : 120) om … förbud att parkera på norra sidan av Kyrkogårdsgatan, Mönsterås parkeras" (QA 27 Nov: Mönsterås Kyrkogårdsgatan drawn as a ban)
   t = t.replace(/,\s*med avvikelse från [^.,]*?trafikföreskrifter\s*\([^)]*\)([^.,]*?)\s(parkeras|stannas)\b/gi, (z, mid, v) => (/\b(?:inte|ej|får)\b/i.test(mid) ? z : ` ${v}`)) /* no comma after the clause: "får fordon, med avvikelse från … (0484 2016 : 211) om område med förbud att parkera parkeras under högst 3 tim" (QA 30 Oct: Eskilstuna) */;
@@ -476,6 +492,15 @@ const NO_RULE_WHERE = [
   /^Vid parkering (?:enligt(?: enligt)?|med stöd av) [\d\s,§ochelr-]+ (?:ska|skall) parkeringsskiva(?: eller motsvarande)? användas\.?$/i, /^Parkeringsytans centrumkoordinater är\b/i,
   /^Tillåtelsen gäller med avvikelse från (?:SFS )?trafikförordning(?:en)?\b[^.]*(?:\.(?=\d)[^.]*)*\.?$/i,
   /^Tillåtelsen gäller parkering mot avgift\.?$/i, // the fee is in the data (Örnsköldsvik)
+  // project 3 batch 3: more sentences that say where a rule holds, that it yields to other rules or signs, which trailers it leaves out, or how it is signed
+  // (Söderköping ×13 lines, Ovanåker ×10, Tanum ×10, Ekerö ×9, Lerum ×8, Katrineholm, Öckerö, Hässleholm, Eslöv, Helsingborg: all stayed "unread" for these alone)
+  /^Förbudet gäller (?:inte|ej) om andra bestämmelser finns\.?$/i, /^Tillåtelsen gäller endast utmärkta parkeringsplatser\.?$/i,
+  /^Tillåtelsen (?:i|enligt) \d+ ?§ gäller (?:inte|ej) (?:släpvagn(?:ar)?|släpfordon)\.?$/i,
+  /^Tillåtelsen (?:i|enligt) \d+ ?§ gäller (?:inte|ej) på platser med annan reglering som utmärkts med vägmärken\.?$/i,
+  /^Föreskriften gäller fr ?\.?o ?\.?m\.? den \d{1,2} [a-zåäö]+ (?:19|20)\d\d och skall utmärkas genom [^.]*\.?$/i, /^Skyltning skall göras med skylten '[^.]*\.?$/i,
+  /^Förbudet gäller (?:inte|ej) fordon som parkeras på (?:yta avsedd för parkering|(?:blå)?markerade? (?:sträck(?:a|or)|plats(?:er)?)|särskilt uppmärkta platser)\b(?![^.]*\b(?:rörelsehindrad|tillstånd|taxi|under högst|klockan)\b)[^.]*\.?$/i,
+  /^Parkering endast tillåten på markerade platser\.?$/i, /^Tillåten parkering på markerade parkeringsplatser\.?$/i,
+  /^Övrig tid parkering\.?$/i, // "… Tidsbegränsningen gäller … 06.00 - 18.00. Övrig tid parkering.": no limit outside the hours, which the data already says (Helsingborg ×5, Ulricehamn)
   /^Förbudet gäller (?:inte|ej) vid (?:av|på)-? (?:och|eller) (?:av|på)lastning\b(?![^.]*\bparkering\b)/i, // "… vid av och pålastning under vardagar mellan klockan 07 och 13": the loading exemption's own hours, the ban stands
 ];
 const IGNORE = [

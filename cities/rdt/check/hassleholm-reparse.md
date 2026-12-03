@@ -1,7 +1,7 @@
 # Hässleholm: published rules vs official regulation texts (re-read with the app's parser)
 
 Run 2026-12-03. 650 segments: 650 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 606, partly read 44. Verified equal 586, filled from text 2, text stricter 0, disputed 0, expired 0, text without rules 18, multi-part texts (not compared) 0.
+Fully read 611, partly read 39. Verified equal 591, filled from text 2, text stricter 0, disputed 0, expired 0, text without rules 18, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
