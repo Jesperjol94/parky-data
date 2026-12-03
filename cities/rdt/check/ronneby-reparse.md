@@ -1,7 +1,7 @@
 # Ronneby: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-02. 363 segments: 363 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 362, partly read 1. Verified equal 319, filled from text 43, text stricter 0, disputed 0, expired 0, text without rules 0, multi-part texts (not compared) 0.
+Run 2026-12-03. 363 segments: 363 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 362, partly read 1. Verified equal 321, filled from text 41, text stricter 0, disputed 0, expired 0, text without rules 0, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -24,8 +24,6 @@ Fully read 362, partly read 1. Verified equal 319, filled from text 43, text str
 | 1081 2010-00268 | Vierydsvägen | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":60},{"dt":["fore"],"a":540,"b":840,"max":60}],"v":"rörelsehindrade"} | filled from text |
 | 1081 2010-00307 | anslutning till Strandhemsvägen | uncertain → {"l":[{"a":0,"b":1440,"max":10080}]} | filled from text |
 | 1081 2010-00308 | anslutning till Hjortronvägen | uncertain → {"l":[{"a":0,"b":1440,"max":10080}]} | filled from text |
-| 1081 2010-00314 | Fridhemsvägen | uncertain → {"f":[{"a":0,"b":1440}]} | filled from text |
-| 1081 2010-00314 | Fridhemsvägen | uncertain → {"f":[{"a":0,"b":1440}]} | filled from text |
 | 1081 2010-00325 | Strandgatan | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":30},{"dt":["fore"],"a":540,"b":840,"max":30}]} | filled from text |
 | 1081 2010-00325 | Vierydsvägen | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":30},{"dt":["fore"],"a":540,"b":840,"max":30}]} | filled from text |
 | 1081 2012-00038 | Gamla Karlshamnsvägen | uncertain → {"l":[{"a":0,"b":1440,"max":600}]} | filled from text |

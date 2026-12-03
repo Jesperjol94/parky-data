@@ -1,12 +1,11 @@
 # Skellefteå: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-02. 460 segments: 460 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 458, partly read 2. Verified equal 421, filled from text 12, text stricter 0, disputed 0, expired 0, text without rules 20, multi-part texts (not compared) 0.
+Run 2026-12-03. 460 segments: 460 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 458, partly read 2. Verified equal 422, filled from text 11, text stricter 0, disputed 0, expired 0, text without rules 20, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
 | 2482 2010-00007 | Storgatan | uncertain → {"l":[{"a":0,"b":1440,"max":60}]} | filled from text |
-| 2482 2011-00050 | Skolgatan | uncertain → {"f":[{"a":0,"b":1440}]} | filled from text |
 | 2482 2013-00009 | Mossgatan | uncertain → {"l":[{"a":0,"b":1440,"max":30}]} | filled from text |
 | 2482 2024-2 | Fru Lovisas gata | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":180},{"dt":["fore"],"a":540,"b":900,"max":180}],"v":"rörelsehindrade"} | filled from text |
 | 2482 2025-80 | Kanalgatan | uncertain → {"f":[{"w":2,"a":0,"b":420}],"l":[{"dt":["vardag"],"a":540,"b":1080,"max":180},{"dt":["fore"],"a":540,"b":900,"max":180}],"v":"rörelsehindrade"} | filled from text |
