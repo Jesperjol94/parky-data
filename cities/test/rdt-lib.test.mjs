@@ -372,3 +372,21 @@ test('a regulation that only ends another one carries no rule (Kristinehamn Nya 
   assert.equal(repealOnly(head14 + '1 § På Arenastaden får fordon parkeras. Dessa föreskrifter träder i kraft den 1 mars 2024, då Växjö kommuns lokala trafikföreskrifter (0780 2020:31) om parkering ska upphöra att gälla.'), false);
   assert.equal(repealOnly(head14 + 'På Storgatan får fordon inte parkeras. Denna författning träder i kraft den 1 maj 2020.'), false);
 });
+
+// Project 3 batch 2 (3 Dec 2026)
+import { bayLimitInsideBan } from '../rdt-lib.mjs';
+test('a street ban whose marked bays have their own limit, on a line that holds only that limit: grey (Sjöbo Norregatan, Katrineholm Stora Malmsvägen)', () => {
+  const head = 'Sjöbo kommun föreskriver med stöd av 10 kap. 1 § andra stycket 16 och 3 § första stycket trafikförordningen (1998:1276) följande. ';
+  const sjobo = parseB8(head + '1 § På västra sidan av Testgatan mellan A-gatan och B-gatan får fordon inte stannas eller parkeras. 2 § Förbudet gäller inte på- eller avstigning från 10 m söder om B-gatan till 25 m söder om B-gatan. 3 § Förbudet gäller inte markerade parkeringsplatser där parkering är tillåten högst 30 min i följd. Denna författning träder i kraft den 1 juli 2010.');
+  assert.equal(bayLimitInsideBan(sjobo, { l: [{ a: 0, b: 1440, max: 30 }], t: 0 }), true);
+  const katrineholm = parseB8(head + 'På Testvägen enligt kartbild får fordon inte parkeras. Förbudet gäller inte parkering på markerad sträcka söder om Testvägen under högst 4 timmar i sträck, enligt kartbild. Parkeringsskiva eller motsvarande ska användas. Förbudet gäller inte reserverade platser enligt markerad yta i kartan. Denna författning träder i kraft den 1 mars 2022.');
+  assert.equal(bayLimitInsideBan(katrineholm, { l: [{ a: 0, b: 1440, max: 240 }], t: 0, ps: 1 }), true);
+  // a line that holds the ban, a bay line, and a text whose exemption gives no limit are left alone
+  assert.equal(bayLimitInsideBan(sjobo, { f: [{ a: 0, b: 1440 }], t: 0 }), false);
+  assert.equal(bayLimitInsideBan(sjobo, { l: [{ a: 0, b: 1440, max: 30 }], v: 'rörelsehindrade' }), false);
+  assert.equal(bayLimitInsideBan(sjobo, { l: [{ a: 0, b: 1440, max: 30 }], f: [{ a: 0, b: 1440, ov: 1 }] }), true); // a ban laid on from an area regulation is not the line's own
+  const plain = parseB8(head + 'På Testgatan får fordon inte parkeras. Förbudet gäller inte markerade parkeringsplatser. Denna författning träder i kraft den 1 juli 2010.');
+  assert.equal(bayLimitInsideBan(plain, { l: [{ a: 0, b: 1440, max: 30 }] }), false);
+  const other = parseB8(head + 'På Testgatan får fordon inte parkeras. Förbudet gäller inte markerade parkeringsplatser där parkering är tillåten högst 30 min i följd. Förbudet gäller tisdag klockan 08.00 - 12.00 udda veckor och annat som inte kan läsas. Denna författning träder i kraft den 1 juli 2010.');
+  assert.equal(bayLimitInsideBan(other, { l: [{ a: 0, b: 1440, max: 30 }] }), false);
+});

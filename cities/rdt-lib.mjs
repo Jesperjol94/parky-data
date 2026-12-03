@@ -452,3 +452,16 @@ export function repealOnly(body) {
   const rest = t.replace(/[^.]*?(?:upphöra? att gälla|\bupphävs\b)(?:[^.]|\.(?=\d))*\.?/gi, ' ').replace(/[^.]*träder i ?kraft[^.]*\.?/gi, ' ');
   return rest.replace(/[^a-zåäö]/gi, '').length < 12;
 }
+
+// A plain all-day ban whose only unread sentences exempt marked bays or a marked stretch that have a time limit of their own ("Förbudet gäller inte markerade
+// parkeringsplatser där parkering är tillåten högst 30 min i följd", "Förbudet gäller inte parkering på markerad sträcka söder om X under högst 4 timmar i sträck"), on a
+// line that has no ban of its own and holds a limit: the line shows the bays' limit for the whole street although the text bans parking outside the bays, and where the
+// bays are is not in the data. True = grey "check the sign" (project 3 batch 2: Sjöbo Norregatan, Katrineholm Stora Malmsvägen). `r` is parseRegulation's result.
+export function bayLimitInsideBan(r, s) {
+  const plain = (w) => w.a === 0 && w.b === 1440 && !w.w && !w.dt && !w.m && !w.nw && !w.dm && !w.p && !w.wk && !w.dd;
+  if (!r || !s || s.v || !(s.l || []).length || (s.f || []).some((w) => !w.ov)) return false;
+  if (!(r.bans.length >= 1 && r.bans.every(plain)) || r.limits.length || r.allowOnly.length || r.reserved || r.permitted) return false;
+  const bay = /^(?:\d+\s*§\s*)?Förbudet gäller (?:inte|ej) (?:parkering )?(?:på |inom |i )?(?:de |den )?(?:särskilt )?(?:markerade?|utmärkta?|anvisade?) (?:parkeringsplats(?:er|erna)?|platser(?:na)?|rutor(?:na)?|sträck(?:a|an|or|orna))\b[^.]*\bhögst (?:\d+|en|ett|två|tre|fyra) ?(?:tim|min|dygn)/i;
+  const other = /^(?:\d+\s*§\s*)?Förbudet gäller (?:inte|ej) (?:reserverade|markerade|anvisade) (?:parkerings)?platser\b[^.]*\.?$/i;
+  return r.unread.some((u) => bay.test(u)) && r.unread.every((u) => bay.test(u) || other.test(u));
+}

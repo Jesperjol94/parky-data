@@ -14,7 +14,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o; };
-import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly } from './rdt-lib.mjs';
+import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly , bayLimitInsideBan } from './rdt-lib.mjs';
 const MONTH_NAME = /\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/i;
 import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, expired, ruleText, samePlaceExceptions, outsideHours, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, complement } from '../engine/regulation.js';
 
@@ -234,6 +234,15 @@ for (const row of idx.cities) {
     // a cleaning day per side in one sentence ("får fordon inte parkeras - på X sydvästra sida tisdag, och - på X nordvästra sida onsdag mellan klockan 8 och 11 under perioden
     // 1 november - 15 maj"): one line cannot hold which side has which day, and a line without the bans lets cars stand on the cleaning morning: grey "check the sign"
     // (sweep findings batch 14: Täby Nytorpsvägen had no cleaning ban at all, Attundagränd was a disabled bay from the replaced regulation)
+    // hours for one of the two sides a ban names ("På X båda sidor … får fordon inte parkeras. 2 § Förbudet på X västra sida gäller vardagar … 07.00 - 17.00"): one line cannot hold
+    // which side it is; with the hours on both sides the all-day side is open outside them: grey "check the sign" (project 3 batch 2: Karlskrona Fänkålsgatan, Svedala ×2)
+    // several places with a limit each, named by paragraph ("Tillåtelsen i 1 § och 2 § gäller parkering i högst 30 minuter … 5 § Tillåtelsen gäller parkering i högst 1 timma"): grey
+    if (r.placeLimits) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.placeLimitsGrey = (st.placeLimitsGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
+    if (r.sideHours) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.sideHoursGrey = (st.sideHoursGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
+    // a street ban whose marked bays have a limit of their own ("får fordon inte stannas eller parkeras. … Förbudet gäller inte markerade parkeringsplatser där parkering är
+    // tillåten högst 30 min i följd") on a line that holds only the bays' limit: where the bays end and the ban begins is not in the data, and the line answered "30 min" for the
+    // whole street: grey (project 3 batch 2: Sjöbo Norregatan, Katrineholm Stora Malmsvägen ×3)
+    if (!multi && bayLimitInsideBan(r, s)) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.bayLimitGrey = (st.bayLimitGrey || 0) + 1; } if (s.u) st.uStill++; st.partlyRead++; continue; }
     if (r.sideDays) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.sideDaysGrey = (st.sideDaysGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
     if (r.seasonOnly && !s.v && !(s.f || []).some((f) => f.a === 0 && f.b === 1440 && f.m && !f.w && !f.dt)) { if (APPLY && !s.u) { s.u = 1; s.ux = 1; changed++; st.seasonOnlyGrey = (st.seasonOnlyGrey || 0) + 1; } if (s.u) st.uStill++; if (!full) st.partlyRead++; else st.fullyRead++; continue; }
     if (!full) { st.partlyRead++; for (const u of r.unread) { const p = pattern(u); const e = unread.get(p) || { n: 0, ex: u.slice(0, 200), c: s.c }; e.n++; unread.set(p, e); } if (s.u) st.uStill++; 
@@ -314,14 +323,17 @@ for (const row of idx.cities) {
       // places marked in several colours with a limit each ("högst 24 timmar … på de platser som markerats gröna", "högst 3 timmar … markerats blå", red ones for permit
       // holders) while the line holds more than one of those limits: the line is several kinds of places at once, so it stays grey (Håbo Simhallsparkeringen: the
       // independent check of 27 Nov; the limit of the green places is read since batch 14)
+      // one bay of a car park that is open to every car is the permit holders' (bayPart), and the line is drawn as their bay: whether the line is the bay or the car park
+      // is not in the data (project 3 batch 2: Norrtälje Brännäset would have shown the whole car park as reserved once the bay's sentence was read as a second place)
+      const bayOdd = !!r.bayPart && !!s.v && r.permitted;
       const colourMix = new Set((s.l || []).map((l) => l.max)).size > 1 && new Set((rec.body.match(/markerats? (?:med )?(?:blå|grön|röd|gul|lila|orange|svart)/gi) || []).map((x) => x.toLowerCase().split(/\s/).pop())).size > 1;
-      if (APPLY) { if ((odd || colourMix) && !s.u) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; } else if (!odd && !colourMix && s.ux) { delete s.u; delete s.ux; changed++; } }
+      if (APPLY) { if ((odd || colourMix || bayOdd) && !s.u) { s.u = 1; s.ux = 1; changed++; st.multiGrey = (st.multiGrey || 0) + 1; } else if (!odd && !colourMix && !bayOdd && s.ux) { delete s.u; delete s.ux; changed++; } }
       // every part of the text is a plain permission ("På X norra sida, på särskilt anordnad parkeringsplats, 18 platser, får fordon parkeras. 2 § På X södra sida … 13
       // platser, får fordon parkeras"): whichever part the line belongs to, parking is allowed, so a grey line is answered as for a one-place text (sweep findings
       // batch 8: Svedala's car parks, about 16 regulations, stayed grey)
       if (APPLY && !anyText && r.permitted && !r.heavyOnly && !r.reserved && !r.purpose.length && s.u && !s.ux && !s.ex && !s.v && !s.f && !s.l && !s.aw && plainPermit(rec.body)) { delete s.u; s.rx = 1; if (!('t' in s) || s.t === null) { if (!/avgift/i.test(rec.body)) s.t = 0; } changed++; st.permitFilled = (st.permitFilled || 0) + 1; }
       // day types for a piece whose hours the text has exactly once (sweep findings batch 4: Hagfors Uddeholmsvägen, "vardagar, dock ej dag före sön- och helgdag" held as Saturdays)
-      if (APPLY && !odd && !colourMix && !s.u) for (const k of ['f', 'l']) { const nw = dayTypesFromText(s[k], tt[k], true); if (nw) { s[k] = nw; s.rx = 1; changed++; st.dayTypes = (st.dayTypes || 0) + 1; } }
+      if (APPLY && !odd && !colourMix && !bayOdd && !s.u) for (const k of ['f', 'l']) { const nw = dayTypesFromText(s[k], tt[k], true); if (nw) { s[k] = nw; s.rx = 1; changed++; st.dayTypes = (st.dayTypes || 0) + 1; } }
       if (s.u) st.uStill++; continue;
     }
     const t = fromText(r);
