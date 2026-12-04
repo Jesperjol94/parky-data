@@ -2587,3 +2587,8 @@ test('project 3 batch 3: sentences that say where a rule holds, that it yields t
   const s = parseRegulation(wrap('1 § På Testvägens östra sida får fordon inte stannas eller parkeras. 2 § Förbudet gäller inte fordon som parkeras på en särskilt anordnad parkeringsplats och som används för transport av rörelsehindrade med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276).'));
   assert.equal(s.unread.length, 1);
 });
+
+test('measure 4 Dec: "vardag före sön" cut short is the day before Sundays and holidays (Lidingö Baggebytorget limited Saturdays to 19)', () => {
+  const r = parseRegulation(wrap('1 § På Testtorget enligt markeringar på kartbild får fordon parkeras högst 3 tim i följd. 2 § Tidsbegränsningen gäller vardag mellan klockan 09:00 - 19: 00 och vardag före sön mellan klockan 09:00 -15:00. 3§ Parkeringsskiva eller motsvarande ska användas.'));
+  assert.deepEqual(r.limits.map((l) => [l.dt, l.a, l.b, l.max]), [[['vardag'], 540, 1140, 180], [['fore'], 540, 900, 180]]);
+});
