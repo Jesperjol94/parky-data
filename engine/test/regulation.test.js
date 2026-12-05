@@ -2592,3 +2592,10 @@ test('measure 4 Dec: "vardag före sön" cut short is the day before Sundays and
   const r = parseRegulation(wrap('1 § På Testtorget enligt markeringar på kartbild får fordon parkeras högst 3 tim i följd. 2 § Tidsbegränsningen gäller vardag mellan klockan 09:00 - 19: 00 och vardag före sön mellan klockan 09:00 -15:00. 3§ Parkeringsskiva eller motsvarande ska användas.'));
   assert.deepEqual(r.limits.map((l) => [l.dt, l.a, l.b, l.max]), [[['vardag'], 540, 1140, 180], [['fore'], 540, 900, 180]]);
 });
+test('an unread ban sentence qualifying the permission is flagged so the line goes grey (5 Dec, Örebro Slottsgatan)', () => {
+  const r = parseRegulation('följande. På markerade sträckor på Slottsgatans västra sida enligt kartbild får fordon parkeras mot avgift. Parkering är dock förbjuden under tiden udda datum klockan 06.00. Avgift enligt taxa G på vardagar utom dag före sön- och helgdag mellan klockan 08.00 och klockan 18.00.');
+  assert.deepEqual([r.banUnread, r.unread.length, r.bans], [true, 1, []]);
+  // a ban sentence the parser reads is not flagged
+  const b = parseRegulation('följande. På Slottsgatan får fordon parkeras mot avgift. Parkering är dock förbjuden onsdag klockan 08.00 - 12.00.');
+  assert.deepEqual([b.banUnread, b.unread], [undefined, []]);
+});

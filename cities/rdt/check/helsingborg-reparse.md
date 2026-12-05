@@ -1,7 +1,7 @@
 # Helsingborg: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-04. 3467 segments: 3467 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 3413, partly read 54. Verified equal 3115, filled from text 29, text stricter 0, disputed 0, expired 0, text without rules 244, multi-part texts (not compared) 0.
+Run 2026-12-05. 3467 segments: 3467 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 3412, partly read 54. Verified equal 3114, filled from text 29, text stricter 0, disputed 0, expired 1, text without rules 244, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -48,3 +48,4 @@ Fully read 3413, partly read 54. Verified equal 3115, filled from text 29, text 
 | 1283 2014-00444 | Brunnbäcksgatan | uncertain → {"l":[{"a":0,"b":1440,"max":10080}]} | filled from text |
 | 1283 2014-00445 | Luggudegatan | uncertain → {"l":[{"dt":["vardag"],"a":540,"b":1080,"max":60},{"dt":["fore"],"a":540,"b":840,"max":60}]} | filled from text |
 | 1283 2016-289 | Övre Långvinkelsgatan | uncertain → {"f":[{"w":1,"nw":3,"a":480,"b":720}]} | filled from text |
+| 1283 2026-688 | Tranemansgatan | expired 2026-12-04 | now uncertain |

@@ -1303,6 +1303,9 @@ export function parseRegulation(body) {
   if (!out.textSlip && out.limits.some((w, i) => out.limits.some((v, j) => j > i && !w.w && !v.w && !w.nw && !v.nw && !w.dm && !v.dm && w.dt && v.dt && w.dt.length === 1 && JSON.stringify(w.dt) === JSON.stringify(v.dt) && w.max === v.max && JSON.stringify(w.m || null) === JSON.stringify(v.m || null) && w.a < w.b && v.a < v.b && w.a < v.b && v.a < w.b && (w.a !== v.a || w.b !== v.b)))
     && t.split(/\.\s+/).some((q) => /^(?:\d+\s*§\s*)?(?:tidsbegränsningen|villkoret|tillåtelsen) gäller\b/i.test(q.trim()) && !/avgift/i.test(q) /* not the fee's hours run into the limit's sentence (Skövde) */ && sameDayPhraseTwice(q))) out.textSlip = true;
   if (out.paraLimit) { if (new Set(out.limits.map((l) => l.max)).size > 1) out.placeLimits = true; delete out.paraLimit; }
+  // a ban that qualifies the permission ("Parkering är dock förbjuden under tiden udda datum klockan 06.00", a time with no end) left unread: the line
+  // would show parking where the text bans it, so the pipeline greys a line without a ban of its own (QA 5 Dec: Örebro Slottsgatan 1880 2017-01216)
+  if (out.unread.some((u) => /^(?:\d+\s*§\s*)?(?:parkering är dock förbjuden|parkering får dock inte ske|fordon får dock (?:inte|ej) (?:stannas eller )?parkeras)\b/i.test(u.trim()))) out.banUnread = true;
   if (new RegExp(SIDE_DAYS.source, 'i').test(String(body).replace(/\s+/g, ' '))) out.sideDays = true; // a cleaning day per side: one line cannot hold which side has which day (sweep findings batch 14: Täby ×4)
   return out;
 }
