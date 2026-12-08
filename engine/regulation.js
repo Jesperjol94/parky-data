@@ -1306,6 +1306,10 @@ export function parseRegulation(body) {
   // a ban that qualifies the permission ("Parkering är dock förbjuden under tiden udda datum klockan 06.00", a time with no end) left unread: the line
   // would show parking where the text bans it, so the pipeline greys a line without a ban of its own (QA 5 Dec: Örebro Slottsgatan 1880 2017-01216)
   if (out.unread.some((u) => /^(?:\d+\s*§\s*)?(?:parkering är dock förbjuden|parkering får dock inte ske|fordon får dock (?:inte|ej) (?:stannas eller )?parkeras)\b/i.test(u.trim()))) out.banUnread = true;
+  // a bay for one group of vehicles whose hours are given in a separate sentence the parser cannot tie to it, with an unread "Övrig tid är parkering tillåten
+  // i högst 30 minuter": the register drew the other-time limit all day, so cars could park in the group's hours; the pipeline greys such a line (QA 8 Dec:
+  // Huddinge Byggmästarvägen 0126 2022-243, line traffic only Mon–Fri 07–09 and 15–17)
+  if (out.reserved && out.unread.some((u) => /^(?:\d+\s*§\s*)?övrig tid\s+(?:är parkering tillåten|får fordon[^.]*? parkeras)/i.test(u.trim()) && !/\b(?:inte|ej)\b/i.test(u))) out.reservedOtherTimeUnread = true;
   if (new RegExp(SIDE_DAYS.source, 'i').test(String(body).replace(/\s+/g, ' '))) out.sideDays = true; // a cleaning day per side: one line cannot hold which side has which day (sweep findings batch 14: Täby ×4)
   return out;
 }

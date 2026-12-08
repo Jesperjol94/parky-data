@@ -283,6 +283,9 @@ for (const row of idx.cities) {
       // a ban sentence qualifying the permission the parser cannot read ("Parkering är dock förbjuden under tiden udda datum klockan 06.00"): a line with no ban
       // of its own and no reservation shows parking when the text bans it, so it goes grey (QA 5 Dec: Örebro Slottsgatan 1880 2017-01216)
       if (APPLY && r.banUnread && !s.u && !s.v && !ownBans(s).length) { s.u = 1; s.ux = 1; changed++; st.banUnreadGrey = (st.banUnreadGrey || 0) + 1; st.uStill++; }
+      // a group's bay whose other-time permission ("Övrig tid är parkering tillåten i högst 30 minuter") is unread: the line shows the permission all day, also in the
+      // group's hours, so it goes grey (QA 8 Dec: Huddinge Byggmästarvägen 0126 2022-243)
+      if (APPLY && r.reservedOtherTimeUnread && !s.u && !s.v && !ownBans(s).length) { s.u = 1; s.ux = 1; changed++; st.reservedOtherGrey = (st.reservedOtherGrey || 0) + 1; st.uStill++; }
       if (APPLY && unreadExemptionOnly(r, s, multi)) { s.u = 1; s.ux = 1; changed++; st.exemptGrey = (st.exemptGrey || 0) + 1; st.uStill++; }
       continue; }
     st.fullyRead++;

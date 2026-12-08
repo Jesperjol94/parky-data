@@ -2599,3 +2599,15 @@ test('an unread ban sentence qualifying the permission is flagged so the line go
   const b = parseRegulation('följande. På Slottsgatan får fordon parkeras mot avgift. Parkering är dock förbjuden onsdag klockan 08.00 - 12.00.');
   assert.deepEqual([b.banUnread, b.unread], [undefined, []]);
 });
+
+test('a bay for one group with an unread other-time permission is flagged so the line goes grey (8 Dec, Huddinge Byggmästarvägen)', () => {
+  const r = parseRegulation('följande. 1 § På Byggmästarvägen enligt markering på kartbild får endast fordon i linjetrafik parkeras. 2 § Tidsbegränsningen gäller vardag utom vardag före sön- och helgdag klockan 07.00 - 09.00 och 15.00 - 17.00. 3 § Övrig tid är parkering tillåten i högst 30 minuter, parkeringsskiva eller motsvarande ska användas.');
+  assert.equal(r.reserved, true);
+  assert.equal(r.reservedOtherTimeUnread, true);
+  // a plain bay with no other-time sentence is not flagged
+  const b = parseRegulation('följande. På Byggmästarvägen får endast fordon i linjetrafik parkeras.');
+  assert.equal(b.reservedOtherTimeUnread, undefined);
+  // an unread other-time BAN is not a permission and is not flagged (Stockholm 0180 2010-03197)
+  const c = parseRegulation('följande. På Byggmästarvägen får endast buss parkeras under tiden klockan 17.00 - 09.00. Övrig tid får fordon inte parkeras.');
+  assert.equal(c.reservedOtherTimeUnread, undefined);
+});
