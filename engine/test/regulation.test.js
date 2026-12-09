@@ -2611,3 +2611,9 @@ test('a bay for one group with an unread other-time permission is flagged so the
   const c = parseRegulation('följande. På Byggmästarvägen får endast buss parkeras under tiden klockan 17.00 - 09.00. Övrig tid får fordon inte parkeras.');
   assert.equal(c.reservedOtherTimeUnread, undefined);
 });
+
+test('a ban at stated hours beside a time limit is read as a ban, not a limit at those hours (9 Dec, Täby Centralvägen; rdt-reparse greys a multi-part line whose limit sits at a ban\'s hours)', () => {
+  const r = parseRegulation('följande. 1 § På Centralvägens nordöstra sida mellan 105 meter öster om Koltrastvägen och 65 meter norr om Fasanstigen får fordon parkeras. Mellan klockan 2 och 5 vardagar utom vardag före sön- och helgdag får fordon inte parkeras på sträckan. 3 § På Centralvägens sydvästra sida på rödmarkerad sträcka som anges på kartan i bilagan till dessa föreskrifter får fordon parkeras högst 15 minuter i följd. Mellan klockan 7.45 och 8.15 vardagar utom vardag före sön- och helgdag får fordon inte parkeras på sträckan.');
+  assert.ok(r.bans.some((b) => b.a === 465 && b.b === 495 && JSON.stringify(b.dt) === '["vardag"]'));
+  assert.ok(r.limits.every((l) => l.a === 0 && l.b === 1440 && l.max === 15));
+});

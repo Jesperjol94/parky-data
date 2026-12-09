@@ -1,7 +1,7 @@
 # Sundbyberg: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-04. 1931 segments: 1931 with a text, 0 without a cached text, 0 fetch errors.
-Fully read 1922, partly read 9. Verified equal 1748, filled from text 8, text stricter 0, disputed 0, expired 0, text without rules 159, multi-part texts (not compared) 0.
+Run 2026-12-09. 1931 segments: 1931 with a text, 0 without a cached text, 0 fetch errors.
+Fully read 1921, partly read 9. Verified equal 1747, filled from text 8, text stricter 0, disputed 0, expired 1, text without rules 159, multi-part texts (not compared) 0.
 
 | Citation | Street | Change | Note |
 |---|---|---|---|
@@ -20,3 +20,4 @@ Fully read 1922, partly read 9. Verified equal 1748, filled from text 8, text st
 | 0183 2025-00651 | Prästgårdsgatan | uncertain → {"f":[{"w":1,"a":480,"b":720,"m":[[11,1],[5,15]]}]} | filled from text |
 | 0183 2025-00651 | Prästgårdsgatan | uncertain → {"f":[{"w":1,"a":480,"b":720,"m":[[11,1],[5,15]]}]} | filled from text |
 | 0183 2026-00008 | Ringleken | uncertain → permitted (fee) | filled from text |
+| 0183 2026-00159 | Oskarsvägen | expired 2026-12-09 | now uncertain |

@@ -1,6 +1,6 @@
 # Täby: published rules vs official regulation texts (re-read with the app's parser)
 
-Run 2026-12-04. 647 segments: 647 with a text, 0 without a cached text, 0 fetch errors.
+Run 2026-12-09. 647 segments: 647 with a text, 0 without a cached text, 0 fetch errors.
 Fully read 599, partly read 48. Verified equal 477, filled from text 23, text stricter 0, disputed 0, expired 0, text without rules 5, multi-part texts (not compared) 90.
 
 | Citation | Street | Change | Note |
