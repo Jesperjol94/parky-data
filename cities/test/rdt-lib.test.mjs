@@ -390,3 +390,12 @@ test('a street ban whose marked bays have their own limit, on a line that holds 
   const other = parseB8(head + 'På Testgatan får fordon inte parkeras. Förbudet gäller inte markerade parkeringsplatser där parkering är tillåten högst 30 min i följd. Förbudet gäller tisdag klockan 08.00 - 12.00 udda veckor och annat som inte kan läsas. Denna författning träder i kraft den 1 juli 2010.');
   assert.equal(bayLimitInsideBan(other, { l: [{ a: 0, b: 1440, max: 30 }] }), false);
 });
+
+test('"Tillåtelsen gäller endast lätt lastbil och personbil klass I" opens the bay to every car (10 Dec, Västerås Öster Mälarstrands allé)', async () => {
+  const { lightTruckAndCar } = await import('../rdt-lib.mjs');
+  assert.equal(lightTruckAndCar('På Öster Mälarstrands allé får fordon parkeras mot avgift. Tillåtelsen gäller endast lätt lastbil och personbil klass I. Avgift enligt blå taxa.'), true);
+  assert.equal(lightTruckAndCar('På Testgatan får endast personbil klass I och lätt lastbil parkeras.'), true);
+  // klass II (motorhomes) and trucks alone stay reserved
+  assert.equal(lightTruckAndCar('Tillåtelsen gäller endast lätt lastbil och personbil klass II.'), false);
+  assert.equal(lightTruckAndCar('Tillåtelsen gäller endast lätt lastbil.'), false);
+});

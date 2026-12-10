@@ -903,7 +903,11 @@ export function parseRegulation(body) {
     // also "får fordon med rörelsehindrade som är innehavare av parkeringstillstånd … parkeras" (QA 15 Nov round 26: Uppsala, Örebro, Alingsås drawn open to all cars)
     if (/^(?!övrig tid).*?\bfår fordon (?:som används (?:av|för) (?:befordran av )?|med )rörelsehindrade?\b(?:[^.]|\.\s*(?=\d))*\bparkeras\b/.test(x) && !/(?:inte|ej) (?:stannas eller )?parkeras|får (?:inte|ej)\b|\bendast\b/.test(x) && !out.permitted && !out.limits.length && !out.bans.length && !out.reserved) {
       if (m) { unread(s); continue; }
-      out.reserved = true; out.reservedFor = 'rörelsehindrade'; continue;
+      out.reserved = true; out.reservedFor = 'rörelsehindrade';
+      // "… parkeras under högst 2 tim i följd" with no hours or days of its own: the bay's limit, for the disabled, at all hours; rdt-reparse lays it on a disabled
+      // bay that has no limit (QA 10 Dec: Sala Norrbygatan 1981 2022-10 had none, 21 such bays in the register)
+      { const hl = x.match(/\bhögst (\d+) (tim(?:mar|me)?|min(?:uter)?)\b(?: i följd)?/); if (hl && !/(?:klockan|kl\.?)\s*\d|\b(?:vardag|helgdag|måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag|under tiden|under perioden)/.test(x) && !/\b(?:tidsbegränsningen|villkoret|villkoren|tillåtelsen) (?:i \d+ ?§ )?gäller\b(?! (?:inte|ej)\b)/i.test(t0)) out.reservedLimit = +hl[1] * (/^tim/.test(hl[2]) ? 60 : 1); }
+      continue;
     }
     if (/^övrig tid får fordon (?:som används (?:av|för) (?:befordran av )?|med )rörelsehindrade?\b(?:[^.]|\.\s*(?=\d))*\bparkeras\b/.test(x) && out.reservedFor === 'rörelsehindrade' && !/(?:inte|ej) parkeras/.test(x)) continue; // the bay's other hours, still for the disabled
     // "får inte andra fordon parkeras än sådana som används för befordran av rörelsehindrade med särskilt tillstånd": a reserved bay, not a ban
@@ -1306,6 +1310,9 @@ export function parseRegulation(body) {
   // a ban that qualifies the permission ("Parkering är dock förbjuden under tiden udda datum klockan 06.00", a time with no end) left unread: the line
   // would show parking where the text bans it, so the pipeline greys a line without a ban of its own (QA 5 Dec: Örebro Slottsgatan 1880 2017-01216)
   if (out.unread.some((u) => /^(?:\d+\s*§\s*)?(?:parkering är dock förbjuden|parkering får dock inte ske|fordon får dock (?:inte|ej) (?:stannas eller )?parkeras)\b/i.test(u.trim()))) out.banUnread = true;
+  // "Trots tillåtelser i 2 och 3 §§ får fordon inte parkeras mellan klockan 8 och 16 under perioden 1 november - 15 maj på Radarvägens - södra sida på måndagar": a ban laid over the permission,
+  // per side, that the parser cannot place (QA 10 Dec: Täby Radarvägen 0160 2022-26 showed the 1 h limit on the cleaning days)
+  if (out.unread.some((u) => /^(?:\d+\s*§\s*)?trots\b[^.]*?\b(?:får (?:fordon|personbil(?:ar)?) (?:dock )?(?:inte|ej) (?:stannas eller )?parkeras|är parkering (?:dock )?förbjuden|får parkering (?:dock )?(?:inte|ej) ske)\b/i.test(u.trim()))) out.banUnread = true;
   // a bay for one group of vehicles whose hours are given in a separate sentence the parser cannot tie to it, with an unread "Övrig tid är parkering tillåten
   // i högst 30 minuter": the register drew the other-time limit all day, so cars could park in the group's hours; the pipeline greys such a line (QA 8 Dec:
   // Huddinge Byggmästarvägen 0126 2022-243, line traffic only Mon–Fri 07–09 and 15–17)

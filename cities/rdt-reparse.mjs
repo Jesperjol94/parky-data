@@ -14,7 +14,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o; };
-import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly , bayLimitInsideBan } from './rdt-lib.mjs';
+import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly , bayLimitInsideBan, lightTruckAndCar } from './rdt-lib.mjs';
 const MONTH_NAME = /\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/i;
 import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, expired, ruleText, samePlaceExceptions, outsideHours, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, complement } from '../engine/regulation.js';
 
@@ -61,6 +61,7 @@ function fromText(r) {
   if (r.allowOnly.length) o.aw = dedupe(r.allowOnly);
   if (r.dp && r.dp.length) o.dp = dedupe(r.dp);
   if (r.reserved) o.v = r.reservedFor || 'reserverad';
+  if (r.reserved && r.reservedFor === 'rörelsehindrade' && r.reservedLimit && !o.l) o.l = [{ a: 0, b: 1440, max: r.reservedLimit }]; // the permit holders' longest stay (QA 10 Dec: Sala)
   if (r.purpose.length) { o.v = o.v || 'lastning'; o.k = r.purpose; if (r.otherAllowed) o.ko = 1; }
   if (r.reserved && !r.purpose.length && (r.otherAllowed || r.reservedOpenOutside) && !r.reservedSeason && r.reservedWindows.length && (o.v !== 'rörelsehindrade' || r.reservedOpenOutside /* a disabled bay only when the text says "Övrig tid får fordon parkeras" in so many words (sweep findings batch 6) */)) { const oh = outsideHours(r.reservedWindows); if (oh && oh.length) o.o = oh; } // reserved only at the stated hours; other times open to all (QA 11 Nov round 14: Tyresö Radiovägen)
   // reserved in a season only ("får endast motorcykel och moped parkeras under tiden 1 april - 30 september"): open to all the rest of the year, as the
@@ -174,6 +175,8 @@ for (const row of idx.cities) {
       if (/parkeringsskiva|p-skiva/i.test(body) && !s.ps) { s.ps = 1; changed++; }
       // "personbil" is a vehicle class, not a reservation
       if (s.v === 'personbil') { delete s.v; changed++; }
+      // "Tillåtelsen gäller endast lätt lastbil och personbil klass I": every car may park, the register's truck reservation goes (QA 10 Dec: Västerås)
+      if (s.v === 'lastbil' && lightTruckAndCar(rec.body)) { delete s.v; delete s.o; s.rx = 1; changed++; st.lightTruckCar = (st.lightTruckCar || 0) + 1; }
       // "avgiften behöver inte erläggas av rörelsehindrad" is a fee exemption, not a reservation for disabled permit holders
       if (s.v === 'rörelsehindrade' && !/(?:endast|enbart)[^.]{0,60}rörelsehindr|reserverad/i.test(body) && /(?:behöver inte|ej|inte) (?:erläggas|betalas)[^.]{0,80}rörelsehindr|rörelsehindr[^.]{0,80}(?:behöver inte|utan avgift|avgiftsfri|inte betala)/i.test(body)) { delete s.v; changed++; st.notReserved = (st.notReserved || 0) + 1; }
       // a stopping ban ("får fordon inte stannas", "förbud att stanna") is stricter than a parking ban: the card says so
@@ -186,6 +189,9 @@ for (const row of idx.cities) {
     if (!parsed.has(s.c)) parsed.set(s.c, { r: ((r) => { r.feeWindows = feeWeekdayAsDayType(weekdaysAsDayTypes(r.feeWindows), r.bans, r.allowOnly); return r; })(parseRegulation(rec.body)), multi: multiPart(rec.body) || ruleSets.get(s.c) > 1 }); if (parsed.get(s.c).r.bayPart) parsed.get(s.c).multi = true; // a bay for permit holders on a named part of the street: a text with several places (sweep findings batch 14: Täby centrum)
     const { r, multi } = parsed.get(s.c);
     const full = r.unread.length === 0 && ruleText(rec.body);
+    // a disabled bay whose text gives the permit holders a longest stay ("får fordon som används av rörelsehindrade … parkeras under högst 2 tim i följd") and the
+    // line has no limit: the limit is laid on, at all hours (adding a limit never relaxes a line; QA 10 Dec: Sala Norrbygatan 1981 2022-10, 21 bays)
+    if (APPLY && r.reservedLimit && s.v === 'rörelsehindrade' && !s.l && !s.u) { s.l = [{ a: 0, b: 1440, max: r.reservedLimit }]; s.rx = 1; changed++; st.reservedLimit = (st.reservedLimit || 0) + 1; }
     // the text has a time limit whose length it never states ("Tidsbegränsningen gäller vardag … 08.00 - 16.00"): only the sign knows,
     // so a segment without a limit of its own goes grey (QA 4 Nov: Tyresö, Gävle showed free parking or a register ban)
     if (r.limitUnknown && !s.u && !s.l && !s.v) { st.limitUnknown = (st.limitUnknown || 0) + 1; lines.push(`| ${s.c} | ${s.n} | limit length not in text | now uncertain |`); if (APPLY) { s.u = 1; changed++; } }

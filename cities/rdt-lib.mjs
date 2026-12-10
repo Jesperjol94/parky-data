@@ -153,6 +153,13 @@ export function nthWeekdayFromText(reg, txt) {
 
 // True when the rule text plainly permits ordinary cars ("får fordon parkeras", "får endast personbil (klass I) (och motorcykel) parkeras") and, for a
 // disabled reservation, no sentence reserves anything for permit holders (sentences about their fee, their longer stay or where their bays are do not)
+// "Tillåtelsen gäller endast lätt lastbil och personbil klass I": an ordinary car is a personbil klass I, so the bay is open to every car, not reserved for
+// trucks (QA 10 Dec: Västerås Öster Mälarstrands allé 1980 2022-00089 and two more Västerås texts were drawn as truck bays). Klass II (motorhomes) is not this.
+export function lightTruckAndCar(body) {
+  const t = (body || '').replace(/\s+/g, ' ');
+  return /\b(?:tillåtelsen gäller|får) (?:endast|enbart) (?:lätt(?:a)? lastbil(?:ar)? (?:och|samt) personbil(?:ar)? klass (?:I|1)|personbil(?:ar)? klass (?:I|1) (?:och|samt) lätt(?:a)? lastbil(?:ar)?)(?![ ]?I)\b/i.test(t);
+}
+
 export function carsPermitted(body, v) {
   const t = (ruleText(body) || '').replace(/\s+/g, ' ').replace(/,?\s*med avvikelse från [^,]*,/gi, ' ');
   const ss = t.split(/(?<=[.;])\s+(?=[A-ZÅÄÖ0-9])/);

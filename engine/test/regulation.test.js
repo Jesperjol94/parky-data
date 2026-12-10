@@ -2617,3 +2617,25 @@ test('a ban at stated hours beside a time limit is read as a ban, not a limit at
   assert.ok(r.bans.some((b) => b.a === 465 && b.b === 495 && JSON.stringify(b.dt) === '["vardag"]'));
   assert.ok(r.limits.every((l) => l.a === 0 && l.b === 1440 && l.max === 15));
 });
+
+test('an unread "Trots tillåtelsen … får fordon inte parkeras" ban is flagged so the line goes grey (10 Dec, Täby Radarvägen)', () => {
+  const r = parseRegulation('följande. 1 § På Radarvägen får fordon inte parkeras, om inte annat anges i 2–3 §§. 2 § På Radarvägens södra sida mellan Termikvägen och Hangarvägen får fordon parkeras. Tillåtelsen gäller högst 1 timme i följd. 3 § Trots tillåtelser i 2 och 3 §§ får fordon inte parkeras mellan klockan 8 och 16 under perioden mellan 1 november och 15 maj på Radarvägens - södra sida på måndagar och - norra sida på tisdagar.');
+  assert.equal(r.banUnread, true);
+  // a "Trots …" permission is not a ban and is not flagged
+  const b = parseRegulation('följande. På Radarvägen får fordon parkeras. Trots tillåtelsen får fordon parkeras på den norra sidan under tiden på måndagar och tisdagar i övrigt enligt kartan.');
+  assert.notEqual(b.banUnread, true);
+});
+
+test('a disabled bay "parkeras under högst 2 tim i följd" carries the permit holders\' limit (10 Dec, Sala Norrbygatan)', () => {
+  const r = parseRegulation('följande. 1 § På Norrbygatan i Sala på två platser enligt kartbilaga får fordon som används av rörelsehindrade med särskilt tillstånd, med avvikelse från Sala kommuns lokala trafikföreskrifter ( 1981 2004 : 0110 ) om parkeringsförbudszon i Sala tätort., parkeras under högst 2 tim i följd. 2 § Parkeringsskiva eller motsvarande ska användas.');
+  assert.deepEqual([r.reserved, r.reservedFor, r.reservedLimit, r.limits], [true, 'rörelsehindrade', 120, []]);
+  // a limit at stated hours is not taken as an all-day limit
+  const b = parseRegulation('följande. På Testgatan får fordon som används av rörelsehindrade med särskilt tillstånd parkeras under högst 2 tim i följd vardagar klockan 8-18.');
+  assert.equal(b.reservedLimit, undefined);
+});
+
+test('a disabled bay whose limit has hours in another sentence gets no all-day limit (10 Dec, Hässleholm Tingshusgatan)', () => {
+  const r = parseRegulation('följande. På markerat område på Tingshusgatan enligt kartbild får fordon med rörelsehindrade som är innehavare av parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) parkeras under högst 2 tim i följd. Tidsbegränsningen gäller under tiden vardag utom vardag före sön- och helgdag klockan 09.00 - 18.00 och vardag före sön- och helgdag klockan 09.00 - 15.00.');
+  assert.equal(r.reserved, true);
+  assert.equal(r.reservedLimit, undefined);
+});
