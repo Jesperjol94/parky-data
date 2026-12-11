@@ -405,6 +405,8 @@ function sentences(t) {
   // "får fordon som disponeras av boende i … och för vilka särskilt boendeparkeringstillstånd utfärdats, parkeras under högst 7 dygn i följd och mot avgift": the comma before
   // the verb let the "med avvikelse från …," cut below take the residents with it, and the rest read as a sentence for nobody (Danderyd Klubbvägen)
   t = t.replace(/(\bboende\b[^.]{0,300}?(?:tillstånd|behörighetsbevis) (?:har )?utfärdats),(\s+parkeras\b)/g, '$1$2');
+  // "3 § Endast 24 timmars parkering.": a longest stay worded as a noun phrase (QA 11 Dec: Borgholm Stora Rör 0885 2021-40 had no limit)
+  t = t.replace(/(^|[.§]\s*)(?:Endast|Max(?:imalt)?) (\d+) (timmars|minuters) parkering(?=\s*(?:\.|$))/gi, (z, pre, n, u) => `${pre}Fordon får parkeras under högst ${n} ${/^tim/i.test(u) ? 'timmar' : 'minuter'} i följd`);
   t = t.replace(/\bTi(?:sdbegränsningen|dsbegräsningen)(?= gäller\b)/g, 'Tidsbegränsningen'); // misspelt subject (project 3 batch 1: Ängelholm Järnvägsgatan, Vimmerby ×4 stayed unread)
   t = t.replace(/\b(Förbudet(?: att parkera)?) i paragraf (?=gäller\b)/g, '$1 ');
   // Project 3 batch 3 (3 Dec): slips that left the main sentence or its hours unread, so the line kept the register's reading

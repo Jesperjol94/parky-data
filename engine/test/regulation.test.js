@@ -2639,3 +2639,10 @@ test('a disabled bay whose limit has hours in another sentence gets no all-day l
   assert.equal(r.reserved, true);
   assert.equal(r.reservedLimit, undefined);
 });
+
+test('"Endast 24 timmars parkering" is a longest stay (11 Dec, Borgholm Stora Rör)', () => {
+  const r = parseRegulation('följande. 1 § Inom följande område i Stora Rör ( väster om Sjögatan ) får personbil klass I och motorcykel parkeras. 2 § Tillåtelsen gäller inte personbil klass II. 3 § Endast 24 timmars parkering. Dessa föreskrifter träder i kraft den 28 juni 2021.');
+  assert.deepEqual(r.limits, [{ a: 0, b: 1440, max: 1440 }]);
+  assert.deepEqual(r.unread, []);
+  assert.deepEqual(parseRegulation('följande. På Testgatan får fordon parkeras. Max 30 minuters parkering.').limits, [{ a: 0, b: 1440, max: 30 }]);
+});
