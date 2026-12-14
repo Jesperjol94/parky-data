@@ -2646,3 +2646,13 @@ test('"Endast 24 timmars parkering" is a longest stay (11 Dec, Borgholm Stora R�
   assert.deepEqual(r.unread, []);
   assert.deepEqual(parseRegulation('följande. På Testgatan får fordon parkeras. Max 30 minuters parkering.').limits, [{ a: 0, b: 1440, max: 30 }]);
 });
+
+test('the same day type twice with different hours in the fee sentence is a slip (QA 14 Dec: Sundsvall Esplanaden, Nacka Kvarnholmsvägen)', () => {
+  let r = parseRegulation('följande. 1 § På östra Esplanadens östra sida får fordon parkeras. 2 § Tillåtelsen gäller under högst 3 timmar i följd. Villkoret gäller vardag utom vardag före sön- och helgdag klockan 08.00 - 20.00, vardag före sön- och helgdag klockan 08.00 - 16.00 samt sön- och helgdag klockan 08.00 - 16.00. 3 § Avgift ska betalas för parkering enligt 1 §. Avgiftsplikten gäller vardag före sön- och helgdag klockan 08.00 - 20.00, vardag före sön- och helgdag klockan 08.00 - 16.00 samt sön- och helgdag klockan 08.00 - 16.00. 4 § Avgiften i 3 § är enligt taxa 1.');
+  assert.equal(r.textSlip, true);
+  r = parseRegulation('följande. På markerad parkeringsytan på Kvarnholmsvägen får fordon parkeras mot avgift. Avgiftsplikten gäller under tiden vardag utom vardag före sön- och helgdag klockan 07.00 - 19.00 och vardag utom vardag före sön- och helgdag klockan 11.00 - 17.00. Avgift enligt taxa 1.');
+  assert.equal(r.textSlip, true);
+  // … not two different day types
+  r = parseRegulation('följande. På markerad parkeringsytan på Kvarnholmsvägen får fordon parkeras mot avgift. Avgiftsplikten gäller under tiden vardag utom vardag före sön- och helgdag klockan 07.00 - 19.00 och vardag före sön- och helgdag klockan 11.00 - 17.00. Avgift enligt taxa 1.');
+  assert.ok(!r.textSlip); assert.equal(r.feeWindows.length, 2);
+});
