@@ -53,7 +53,8 @@ export function ruleText(body) {
   // "3 § … får i anordnade parkeringsfickor på Näsbyvägens norra sida … fordon parkeras" (Täby): the usual word order, so the permission is read. Not a bay ("får på 2
   // särskilt utmärkta platser endast sådana fordon parkeras som …") and not a ban ("får på X fordon inte parkeras").
   t = t.replace(/\bfår,? ((?:på|i) (?:(?!\b(?:får|fordon|inte|ej|endast|enbart|sådana?|sådant)\b)[^.;]){3,200}?),? fordon parkeras(?=[\s.,;]|$)(?! (?:endast|enbart)\b)/g, 'får fordon parkeras $1');
-  t = t.replace(/\b(vardag(?:ar)?) urom (?=(?:vardag|dag) före\b)/gi, '$1 utom '); // "vardagar urom vardag före sön- och helgdag" (Norrtälje Östra Tillfällegatan: the limit was held on Saturdays only)
+  t = t.replace(/\b(vardag(?:ar)?) urom (?=(?:vardag|dag) före\b)/gi, '$1 utom ');
+  t = t.replace(/\b(vardag(?:ar)?) (?:mellan )?((?:klockan|kl\.?) ?\d{1,2}[.:]\d{2} ?[-–—] ?\d{1,2}[.:]\d{2})\.?\s+(utom (?:vardag |dag )?före sön- och helgdag)\b/gi, '$1 $3 $2'); // "vardagar mellan klockan 08.00-18.00. utom dag före sön- och helgdag": the exception after the hours (and a stray full stop) was cut off (QA 18 Dec: Österåker Saturnusvägen, the limit was held on Saturdays)
   // Sweep findings batch 9, sentence shapes that left a rule unread or bound to the wrong hours:
   { const MON = '(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)', SEAS = String.raw`\d{1,2}\s*${MON}\s*[-–]\s*\d{1,2}\s*${MON}`;
     const T = String.raw`\d{1,2}[.:]\d{2}\s*[-–]\s*\d{1,2}[.:]\d{2}`;

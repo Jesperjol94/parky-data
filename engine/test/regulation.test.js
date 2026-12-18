@@ -2656,3 +2656,9 @@ test('the same day type twice with different hours in the fee sentence is a slip
   r = parseRegulation('följande. På markerad parkeringsytan på Kvarnholmsvägen får fordon parkeras mot avgift. Avgiftsplikten gäller under tiden vardag utom vardag före sön- och helgdag klockan 07.00 - 19.00 och vardag före sön- och helgdag klockan 11.00 - 17.00. Avgift enligt taxa 1.');
   assert.ok(!r.textSlip); assert.equal(r.feeWindows.length, 2);
 });
+
+test('measure 18 Dec: a stray full stop before "utom dag före sön- och helgdag" (Österåker)', () => {
+  // Österåker Saturnusvägen 0117 2010-163: the limit holds Monday–Friday, not on Saturdays
+  const r = parseRegulation(wrap('Saturnusvägen, på Saturnusvägens östra sida mellan Västra Bangatan och en punkt 100 meter söder om Västra Bangatan får fordon parkeras under högt 3 timmar i följd. Tillåtelsen ger inte rätt att parkera där det enligt trafikförordningen (1998:1 276) är förbjudet att stanna och parkera. Tidsbegränsningen gäller vardagar mellan klockan 08.00-18.00. utom dag före sön- och helgdag. Parkeringsskiva skall användas.'));
+  assert.deepEqual(r.limits, [{ dt: ['vardag'], a: 480, b: 1080, max: 180 }]); assert.deepEqual(r.unread, []);
+});
