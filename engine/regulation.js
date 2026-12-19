@@ -41,7 +41,7 @@ export function ruleText(body) {
   // "får enbart personbil klass II parkera under högst 24 timmar i föjd", "enbart peronbil klass I parkera under högst 24 h i följd" (Ängelholm, Hässleholm:
   // the sentence with the limit was unread, so a motorhome bay showed as open and a car park had no limit; sweep findings batch 9)
   t = t.replace(/\bperonbil\b/g, 'personbil').replace(/\bi föjd\b/g, 'i följd').replace(/\b(under högst \d{1,2}) h(?= i följd)/g, '$1 tim').replace(/(?<=\. )(?:På|Inom) [^.]{3,80}? får enbart personbil(?:ar)? klass (?:II|I|1|2) parkera under högst (\d{1,2} (?:tim\w*|dygn)) i följd\b/g, 'Tillåtelsen gäller dock högst $1 i följd') /* the same place named a second time for its limit: one place, not two */
-    .replace(/\bavgifsfri/g, 'avgiftsfri').replace(/\b(?:De )?([Tt]vå|[Tt]re|[Ff]yra) första parkeringstimmarna är avgiftsfria\b/g, (z, n) => `första ${n.toLowerCase()} timmarna är avgiftsfria`);
+    .replace(/\bavgifsfri/g, 'avgiftsfri').replace(/\bavgiftfri/g, 'avgiftsfri') /* typo "avgiftfri" (Värmdö Skogsbovägen 0120 2010-00288, QA 19 Dec) */.replace(/\b(?:De )?([Tt]vå|[Tt]re|[Ff]yra) första parkeringstimmarna är avgiftsfria\b/g, (z, n) => `första ${n.toLowerCase()} timmarna är avgiftsfria`);
   // Sweep findings batch 14, bulleted lists: day types written as a list ("Villkoret gäller - vardagar utom vardag före sön- och helgdag mellan klockan 7 och 22,
   // - vardag före sön- och helgdag mellan klockan 7 och 22, och - sön- och helgdag mellan klockan 7 och 22.": Täby centrum ×6, Örebro Karlsdalsallén ×4, Norrtälje
   // Ansgarsgatan): the bullets cut the sentence, so the limit's hours were unread and the whole text with them. The bullets go, the items stay a list.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, applyRegulation, samePlaceExceptions, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, outsideHoursW } from '../regulation.js';
+import { parseRegulation, ruleText, weekdaysAsDayTypes, utomForeOnly, applyRegulation, samePlaceExceptions, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, outsideHoursW } from '../regulation.js';
 const wrap = (s) => `Stockholms kommun föreskriver med stöd av 10 kap. 1 § trafikförordningen (1998:1276) följande. ${s} Denna författning träder i kraft den 1 maj 2026.`;
 
 test('time limit in the main sentence + "Övrig tid får fordon parkeras" + winter ban', () => {
@@ -2661,4 +2661,11 @@ test('measure 18 Dec: a stray full stop before "utom dag före sön- och helgdag
   // Österåker Saturnusvägen 0117 2010-163: the limit holds Monday–Friday, not on Saturdays
   const r = parseRegulation(wrap('Saturnusvägen, på Saturnusvägens östra sida mellan Västra Bangatan och en punkt 100 meter söder om Västra Bangatan får fordon parkeras under högt 3 timmar i följd. Tillåtelsen ger inte rätt att parkera där det enligt trafikförordningen (1998:1 276) är förbjudet att stanna och parkera. Tidsbegränsningen gäller vardagar mellan klockan 08.00-18.00. utom dag före sön- och helgdag. Parkeringsskiva skall användas.'));
   assert.deepEqual(r.limits, [{ dt: ['vardag'], a: 480, b: 1080, max: 180 }]); assert.deepEqual(r.unread, []);
+});
+
+test('measure 19 Dec: the typo "avgiftfri" is read as "avgiftsfri" (Värmdö Skogsbovägen)', () => {
+  // Värmdö 0120 2010-00288 "om parkering under del av dygn, avgiftfri": a free 2 h bay, which the pipeline showed as "fee – see the sign"
+  assert.match(ruleText(wrap('På sträckan får fordon parkeras avgiftfri under högst 2 tim i följd vardag klockan 07.00 - 17.00.')), /avgiftsfri/);
+  const r = parseRegulation(wrap('På sträckan får fordon parkeras avgiftfri under högst 2 tim i följd vardag klockan 07.00 - 17.00.'));
+  assert.deepEqual(r.limits, [{ dt: ['vardag', 'fore'], a: 420, b: 1020, max: 120 }]); assert.equal(r.taxa, null);
 });
