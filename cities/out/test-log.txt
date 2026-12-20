@@ -2,31 +2,31 @@
 # Subtest: a suspension that names another place than the cited regulation is a mistyped number: left alone
 ok 50 - a suspension that names another place than the cited regulation is a mistyped number: left alone
   ---
-  duration_ms: 0.137185
+  duration_ms: 0.312601
   type: 'test'
   ...
 # Subtest: roadworks: a temporary all-day ban is laid on the older lines along it, and lifted when it ends
 ok 51 - roadworks: a temporary all-day ban is laid on the older lines along it, and lifted when it ends
   ---
-  duration_ms: 4.011645
+  duration_ms: 6.279313
   type: 'test'
   ...
 # Subtest: roadworks: the opposite side of the street, a crossing street and an uncertain ban are left alone
 ok 52 - roadworks: the opposite side of the street, a crossing street and an uncertain ban are left alone
   ---
-  duration_ms: 1.382358
+  duration_ms: 2.688415
   type: 'test'
   ...
 # Subtest: roadworks: a regulation as new as the ban goes grey, one the ban names is banned, a newer temporary permission stays
 ok 53 - roadworks: a regulation as new as the ban goes grey, one the ban names is banned, a newer temporary permission stays
   ---
-  duration_ms: 2.493777
+  duration_ms: 5.20954
   type: 'test'
   ...
 # Subtest: cutLine cuts at distances along the line
 ok 54 - cutLine cuts at distances along the line
   ---
-  duration_ms: 0.141925
+  duration_ms: 0.256856
   type: 'test'
   ...
 1..54
@@ -37,4 +37,4 @@ ok 54 - cutLine cuts at distances along the line
 # cancelled 0
 # skipped 2
 # todo 0
-# duration_ms 245.974122
+# duration_ms 349.899202
