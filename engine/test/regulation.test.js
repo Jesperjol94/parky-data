@@ -2669,3 +2669,12 @@ test('measure 19 Dec: the typo "avgiftfri" is read as "avgiftsfri" (Värmdö Sko
   const r = parseRegulation(wrap('På sträckan får fordon parkeras avgiftfri under högst 2 tim i följd vardag klockan 07.00 - 17.00.'));
   assert.deepEqual(r.limits, [{ dt: ['vardag', 'fore'], a: 420, b: 1020, max: 120 }]); assert.equal(r.taxa, null);
 });
+
+test('QA 21 Dec: limits named for the places of two different paragraphs are flagged (placeLimits)', () => {
+  // 0160 2021-00133 Täby Attundavägen: place 1 has 3 h, place 2 has 30 min; every line carried both and a disabled bay's reservation
+  const r = parseRegulation(wrap('1 § Inom rödmarkerat område enligt kartan i bilagan till dessa föreskrifter får fordon inte parkeras om inte annat anges i 2–5 §§. 2 § På den plats som markerats med nummer 1 på kartan i bilagan till dessa föreskrifter får fordon parkeras. 3 § Tillåtelsen att parkera i 2 § gäller dock högst i högst 3 timmar i följd. Villkoret gäller vardagar utom vardag före sön- och helgdag mellan klockan 6 och 22. 4 § På den plats som markerats med nummer 2 på kartan i bilagan till dessa föreskrifter får fordon parkeras. 5 § Tillåtelsen att parkera i 4 § gäller dock högst i högst 30 minuter i följd. Villkoret gäller vardagar utom vardag före sön- och helgdag mellan klockan 6 och 22.'));
+  assert.equal(r.placeLimits, true);
+  // one paragraph named, one limit: not flagged
+  const s = parseRegulation(wrap('1 § På Testgatan får fordon parkeras. 2 § Tillåtelsen i 1 § gäller högst 2 timmar i följd vardagar utom vardag före sön- och helgdag klockan 09.00 - 18.00.'));
+  assert.equal(s.placeLimits, undefined);
+});

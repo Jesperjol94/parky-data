@@ -1314,6 +1314,13 @@ export function parseRegulation(body) {
   if (!out.textSlip && out.feeWindows && out.feeWindows.some((w, i) => out.feeWindows.some((v, j) => j > i && !w.w && !v.w && !w.nw && !v.nw && !w.dm && !v.dm && w.dt && v.dt && w.dt.length === 1 && JSON.stringify(w.dt) === JSON.stringify(v.dt) && JSON.stringify(w.m || null) === JSON.stringify(v.m || null) && w.a < w.b && v.a < v.b && w.a < v.b && v.a < w.b && (w.a !== v.a || w.b !== v.b)))
     && t.split(/\.\s+/).some((q) => /^(?:\d+\s*§\s*)?(?:avgiftsplikten gäller|avgift ska betalas)\b/i.test(q.trim()) && sameDayPhraseTwice(q))) out.textSlip = true;
   if (out.paraLimit) { if (new Set(out.limits.map((l) => l.max)).size > 1) out.placeLimits = true; delete out.paraLimit; }
+  // "3 § Tillåtelsen att parkera i 2 § gäller dock högst 3 timmar … 5 § Tillåtelsen att parkera i 4 § gäller dock högst 30 minuter": each limit belongs to the place of
+  // another paragraph ("På den plats som markerats med nummer 1 / 2 på kartan …"); one line cannot hold which place it is, so the text is flagged like the form above (read from the body: ruleText drops "att parkera i N §") and the
+  // pipeline greys the line (QA 21 Dec: Täby Attundavägen 0160 2021-00133 carried 3 h and 30 min on every place, and the disabled bay's reservation)
+  if (!out.placeLimits && new Set(out.limits.map((l) => l.max)).size > 1) {
+    const refs = new Set([...body.replace(/\s+/g, ' ').matchAll(/(?:^|[.;]\s*|§\s+)Tillåtelsen(?: att parkera)? (?:i|enligt) (\d+) ?§ gäller\b[^.;]{0,40}?\bhögst\b/gi)].map((m) => m[1]));
+    if (refs.size > 1) out.placeLimits = true;
+  }
   // a ban that qualifies the permission ("Parkering är dock förbjuden under tiden udda datum klockan 06.00", a time with no end) left unread: the line
   // would show parking where the text bans it, so the pipeline greys a line without a ban of its own (QA 5 Dec: Örebro Slottsgatan 1880 2017-01216)
   if (out.unread.some((u) => /^(?:\d+\s*§\s*)?(?:parkering är dock förbjuden|parkering får dock inte ske|fordon får dock (?:inte|ej) (?:stannas eller )?parkeras)\b/i.test(u.trim()))) out.banUnread = true;
