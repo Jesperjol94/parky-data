@@ -1,11 +1,11 @@
 {
-  "built": "2026-12-20T06:16:46.989Z",
+  "built": "2026-12-21T07:21:04.968Z",
   "source": "Stockholms stad, LTF-Tolken (öppna data)",
-  "records": 20285,
-  "skipped": 67,
-  "segments": 12308,
+  "records": 20302,
+  "skipped": 64,
+  "segments": 12318,
   "regulationTexts": {
-    "withText": 11825,
+    "withText": 11826,
     "expired": 0,
     "completed": 9082,
     "unread": 7,
@@ -13,11 +13,11 @@
   },
   "uncertain": 3,
   "reserved": 4419,
-  "withCleaning": 7647,
+  "withCleaning": 7657,
   "withTimeLimit": 831,
-  "withZones": 3895,
-  "junctions": 22261,
-  "crossings": 10856,
-  "hash": "a025b2cdec678c1b",
-  "bytes": 4667155
+  "withZones": 3905,
+  "junctions": 22263,
+  "crossings": 10866,
+  "hash": "7b227c86f1094d34",
+  "bytes": 4670535
 }
