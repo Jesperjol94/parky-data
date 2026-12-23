@@ -215,6 +215,14 @@ export function reservedBesideUnread(r) {
   return !!r.reserved && r.unread.length > 0 && !r.purpose.length && !r.reservedSeason && !r.reservedWindows.length && !r.otherAllowed && !r.reservedOpenOutside && !r.permitted && !r.bans.length && !r.allowOnly.length
     && !r.unread.some((u) => /^(?:övrig tid|för övrig|under tiden|trots|parkering är dock|på övriga|tillåtelsen gäller (?:även|också))|\bfår (?:fordon|personbil(?:ar)?(?: klass (?:i|1))?|motorfordon|bil(?:ar)?) [^.]*\bparkeras?\b|\bboende\b|\bövriga (?:platser|fordon)\b/i.test(u));
 }
+// A bay the parser read as reserved for a vehicle or a group (not the disabled, whose bays have their own rules) in a text that ALSO reads as a permission
+// ("Parkering är dock tillåten under högst 3 dygn"), with a sentence left unread: reservedBesideUnread keeps out such texts, since the permission may open the
+// place to every car, so the line showed every car allowed. Which it is can't be settled, so the line goes grey (daily measure 23 Dec: Mariestad Torsö
+// 1493 2024-00028, "får personbil klass II parkeras mot avgift … Parkeringensregleringen avser i första hand personbil med ett karoseri …", 3 days for any car)
+export function reservedVehicleBesidePermission(r) {
+  return !!r.reserved && !!r.permitted && !!r.reservedFor && r.reservedFor !== 'rörelsehindrade' && r.unread.length > 0 && !(r.purpose || []).length && !r.reservedSeason
+    && !(r.reservedWindows || []).length && !r.otherAllowed && !r.reservedOpenOutside;
+}
 // A line's own bans: not those laid on it from an area regulation (ov: 1) or roadworks (ov: 2). Counting the laid-on bans made a one-place text "several rule sets" wherever
 // roadworks touched one of its lines, so the text was never applied (Västervik Skeppsbron kept its 10-day limit in the fee hours only).
 export const ownBans = (s) => (s.f || []).filter((w) => !w.ov);

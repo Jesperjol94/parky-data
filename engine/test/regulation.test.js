@@ -2678,3 +2678,10 @@ test('QA 21 Dec: limits named for the places of two different paragraphs are fla
   const s = parseRegulation(wrap('1 § På Testgatan får fordon parkeras. 2 § Tillåtelsen i 1 § gäller högst 2 timmar i följd vardagar utom vardag före sön- och helgdag klockan 09.00 - 18.00.'));
   assert.equal(s.placeLimits, undefined);
 });
+
+test('a motorhome bay with its own "Parkering är dock tillåten under högst" reads as reserved AND permitted, the hedge sentence unread (daily measure 23 Dec: Mariestad Torsö; the pipeline greys such lines)', () => {
+  const r = parseRegulation(wrap('På markerad parkeringsyta enligt kartbild får personbil klass II parkeras mot avgift. Parkering är dock tillåten under högst 3 dygn i följd endast mot avgift. Parkeringensregleringen avser i första hand personbil med ett karoseri som är inrett som bostadsutrymme.'));
+  assert.equal(r.reserved, true); assert.equal(r.reservedFor, 'husbil'); assert.equal(r.permitted, true);
+  assert.deepEqual(r.limits, [{ a: 0, b: 1440, max: 4320 }]);
+  assert.ok(r.unread.some((u) => /i första hand/.test(u)));
+});

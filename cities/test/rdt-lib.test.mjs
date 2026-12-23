@@ -136,7 +136,7 @@ test('sweep findings batch 7: a plain permission stays plain beside words that o
 });
 
 // ---- sweep findings batch 8 (26 Nov 2026) ----
-import { stoppingBan, reservedBesideUnread, ownBans } from '../rdt-lib.mjs';
+import { stoppingBan, reservedBesideUnread, reservedVehicleBesidePermission, ownBans } from '../rdt-lib.mjs';
 import { parseRegulation as parseB8, ruleText as ruleTextB8 } from '../../engine/regulation.js';
 const wrapB8 = (s, title = '') => `Gävle kommuns lokala trafikföreskrifter ${title};\nbeslutade den 1 december 2023.\nGävle kommun föreskriver med stöd av 10 kap. 1 § trafikförordningen (1998:1276) följande.\n${s}\nDenna författning träder i kraft den 14 december 2023 då Gävle kommuns lokala trafikföreskrifter (2180 2023:17) om förbud mot att stanna eller parkera på en del av Glaciärvägen ska upphöra att gälla.`;
 
@@ -398,4 +398,13 @@ test('"Tillåtelsen gäller endast lätt lastbil och personbil klass I" opens th
   // klass II (motorhomes) and trucks alone stay reserved
   assert.equal(lightTruckAndCar('Tillåtelsen gäller endast lätt lastbil och personbil klass II.'), false);
   assert.equal(lightTruckAndCar('Tillåtelsen gäller endast lätt lastbil.'), false);
+});
+
+test('a vehicle bay beside a permission with an unread sentence goes grey (daily measure 23 Dec: Mariestad Torsö)', () => {
+  const t = 'På markerad parkeringsyta på fastigheten MARIESTAD FÅGELÖ 4:13 enligt kartbild får personbil klass II parkeras mot avgift. Parkering är dock tillåten under högst 3 dygn i följd endast mot avgift. Parkeringensregleringen avser i första hand personbil med ett karoseri som är inrett som bostadsutrymme.';
+  const r = parseB8(`Mariestads kommun föreskriver med stöd av 10 kap. 1 § trafikförordningen (1998:1276) följande. ${t} Denna författning träder i kraft den 1 maj 2024.`); assert.equal(r.reserved, true); assert.equal(r.permitted, true); assert.ok(r.unread.length > 0);
+  assert.equal(reservedBesideUnread(r), false); assert.equal(reservedVehicleBesidePermission(r), true);
+  assert.equal(reservedVehicleBesidePermission({ ...r, reservedFor: 'rörelsehindrade' }), false);
+  assert.equal(reservedVehicleBesidePermission({ ...r, unread: [] }), false);
+  assert.equal(reservedVehicleBesidePermission({ ...r, otherAllowed: true }), false);
 });

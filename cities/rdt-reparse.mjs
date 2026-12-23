@@ -14,7 +14,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 const clean = (o) => { for (const k of Object.keys(o)) if (o[k] == null) delete o[k]; return o; };
-import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly , bayLimitInsideBan, lightTruckAndCar } from './rdt-lib.mjs';
+import { startDay, emptyFeeTable, endDay, dropOtherTimeFree, limitSeasonFromBan, dayTypesFromText, limitSeasonNotInText, nthWeekdayFromText, carsPermitted, plainPermit, stoppingBan, reservedBesideUnread, reservedVehicleBesidePermission, ownBans, tableForTextRate, oneOffEnd, limitsFromText, permitHolderLimit, feeHourSentences, feeWeekdayAsDayType, tariffsFromText, tariffNameInText, feeDaysOnly, tariffTable, limitsOnlyInRepeal, reservationOnlyInRepeal, repealOnly , bayLimitInsideBan, lightTruckAndCar } from './rdt-lib.mjs';
 const MONTH_NAME = /\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/i;
 import { parseRegulation, weekdaysAsDayTypes, utomForeOnly, expired, ruleText, samePlaceExceptions, outsideHours, dropFreeFirstHours, dropGeneralRuleQuote, datedPeriodEnd, dropRepealSentences, STOPPING, complement } from '../engine/regulation.js';
 
@@ -292,6 +292,7 @@ for (const row of idx.cities) {
       // a group's bay whose other-time permission ("Övrig tid är parkering tillåten i högst 30 minuter") is unread: the line shows the permission all day, also in the
       // group's hours, so it goes grey (QA 8 Dec: Huddinge Byggmästarvägen 0126 2022-243)
       if (APPLY && r.reservedOtherTimeUnread && !s.u && !s.v && !ownBans(s).length) { s.u = 1; s.ux = 1; changed++; st.reservedOtherGrey = (st.reservedOtherGrey || 0) + 1; st.uStill++; }
+      if (APPLY && !multi && reservedVehicleBesidePermission(r) && !s.u && !s.v && !ownBans(s).length) { s.u = 1; s.ux = 1; changed++; st.reservedPermitGrey = (st.reservedPermitGrey || 0) + 1; st.uStill++; } // a vehicle's bay beside a permission, a sentence unread (daily measure 23 Dec: Mariestad Torsö)
       if (APPLY && unreadExemptionOnly(r, s, multi)) { s.u = 1; s.ux = 1; changed++; st.exemptGrey = (st.exemptGrey || 0) + 1; st.uStill++; }
       continue; }
     st.fullyRead++;
