@@ -1,0 +1,59 @@
+# Every morning, without Claude (owner, 23 Dec 2026): the national data (branch expansion/rdt) is re-applied with today's
+# date, so regulations that have ended disappear and temporary roadworks bans come and go. Then it is published to the
+# live app (branch rdt-stable, always a fast-forward). The new rules and fixes are made by the weekly quality run.
+# Stops without publishing when a test fails, when cities/rdt-settle.mjs finds the result odd, or when expansion/rdt
+# holds rules or data that are not published yet (then only that branch, which the beta reads, is updated).
+# The file lives on main because GitHub runs schedules from the default branch only.
+name: Ended regulations and roadworks
+
+on:
+  schedule:
+    - cron: '43 3 * * *'   # 04:43 Stockholm winter time / 05:43 summer time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: roadworks
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: expansion/rdt
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is everything on this branch already live?
+        id: live
+        run: |
+          git fetch -q origin rdt-stable
+          if git merge-base --is-ancestor origin/rdt-stable HEAD && git diff --quiet origin/rdt-stable HEAD -- engine cities/rdt 'cities/*.mjs' rdt/texts; then echo "publish=yes" >> "$GITHUB_OUTPUT"; else echo "publish=no" >> "$GITHUB_OUTPUT"; echo "::warning::expansion/rdt holds unpublished work: only the beta's branch is updated"; fi
+      - name: Tests
+        run: node --test engine/test/*.test.js && node --test cities/test/*.test.mjs
+      - name: Re-apply with today's date
+        run: |
+          set -o pipefail
+          node cities/rdt-reparse.mjs cities/rdt --apply | tail -n 3
+          node cities/rdt-overlay.mjs cities/rdt --apply | head -n 3
+          node cities/rdt-temp.mjs cities/rdt --apply > /tmp/temp.txt; head -n 2 /tmp/temp.txt
+          node cities/rdt-trim.mjs cities/rdt --apply > /tmp/trim.txt; head -n 2 /tmp/trim.txt
+          node cities/rdt-tiny.mjs cities/rdt --apply | head -n 3
+      - name: Keep what really changed, check it
+        run: |
+          node cities/rdt-settle.mjs cities/rdt | tee /tmp/settle.txt; test "${PIPESTATUS[0]}" = 0
+          node cities/rdt-index.mjs cities/rdt
+      - name: Publish
+        run: |
+          git config user.name parky-bot; git config user.email info@parky.se
+          git add cities/rdt
+          if git diff --cached --quiet -- cities/rdt ':!cities/rdt/index.json'; then echo "nothing ended or started today"; exit 0; fi
+          git commit -q -m "Ended regulations and roadworks $(TZ=Europe/Stockholm date +%F) [cities-bot] [skip ci]" -m "$(head -n 1 /tmp/temp.txt | cut -c1-600)" -m "$(head -c 600 /tmp/settle.txt)"
+          git push origin HEAD:expansion/rdt   # refused if someone pushed meanwhile: tomorrow's run does it
+          if [ "${{ steps.live.outputs.publish }}" = yes ]; then git push origin HEAD:rdt-stable; fi
