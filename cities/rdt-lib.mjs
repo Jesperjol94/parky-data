@@ -162,7 +162,7 @@ export function lightTruckAndCar(body) {
 
 export function carsPermitted(body, v) {
   const t = (ruleText(body) || '').replace(/\s+/g, ' ').replace(/,?\s*med avvikelse från [^,]*,/gi, ' ');
-  const ss = t.split(/(?<=[.;])\s+(?=[A-ZÅÄÖ0-9])/);
+  const ss = t.split(/(?<=[.;])(?<!\bkap\.)\s+(?=[A-ZÅÄÖ0-9])/); // "13 kap. 8 §" is no sentence end (weekly run 28 Dec: Uppsala Wallingatan)
   const permit = ss.some((x) => /\bfår (?:endast |enbart |bara )?(?:fordon|(?:motorcykel (?:och|samt) )?personbil(?:ar)?(?: klass (?:I|1)\b)?(?! klass)(?: (?:och|samt) motorcykel)?)(?: (?:stannas eller|stannas och))? parkeras\b/i.test(x) && !/\b(?:inte|ej)\b/i.test(x.replace(/(?:ger|ge) (?:inte|ej) rätt att.*$/i, '')));
   if (!permit) return false;
   if (v === 'rörelsehindrade') return ss.filter((x) => /rörelse?hind|handikapp/i.test(x)).every((x) => /avgift|gäller (?:inte|ej)|förutom|får parkera under högst/i.test(x));

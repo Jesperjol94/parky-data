@@ -9538,3 +9538,124 @@ malmo 2198 Tärningholmsgatan
 malmo 1271 Föreningsgatan
 malmo 703 Norra Skolgatan
 malmo 1015 Södra Gulsparvsgatan
+0180 2024-06067
+goteborg 2413 Mariaplan
+goteborg 201 Tunnlandsgatan
+goteborg 1191 Pilegårdsgatan
+goteborg 1921 Mariebergsgatan
+goteborg 962 Särögatan
+goteborg 3565 Väderkvarnsgatan
+goteborg 3063 Storgatan
+goteborg 39 Kabelgatan
+goteborg 96 Nedre Matrosgatan
+goteborg 1744 Gunnestorpsvägen
+goteborg 3423 Odinsgatan
+goteborg 1057 Kaggeledsgatan
+goteborg 1456 Engelbrektsgatan
+goteborg 1563 Viktor Rydbergsgatan
+goteborg 2998 Styrmansgatan
+goteborg 2278 Tjädergatan
+goteborg 3466 Kronhusgatan
+goteborg 2482 Byvädersgatan
+goteborg 4334 Östra Eriksbergsgatan
+goteborg 3810 Linnégatan
+goteborg 2415 Mariagatan
+goteborg 792 Sockenvägen
+goteborg 1297 Zon Axel Dahlström
+goteborg 2190 Hisingsgatan
+goteborg 964 Askimsgatan
+goteborg 1729 Beväringsgatan
+goteborg 4361 Nya Allén
+goteborg 1242 Norrviksgatan
+goteborg 3376 Lasarettsgatan
+goteborg 1911 Alfhemsgatan
+goteborg 2340 Beryllgatan
+goteborg 3698 Lugnet
+goteborg 4511 Kusttorget
+goteborg 270 Svensksundsgatan
+goteborg 2402 Karl Johansgatan
+goteborg 2264 Stenkastsgatan
+goteborg 1871 Fräntorpsgatan
+goteborg 3496 Lilla Risåsgatan
+goteborg 830 Uddevallagatan
+goteborg 1302 Markmyntsgatan
+goteborg 1699 Viktoriagatan
+goteborg 2289 Basungatan
+goteborg 240 Odinslundsgatan
+goteborg 819 Prebendegatan
+goteborg 784 Rambergsvägen
+goteborg 4188 Östra Hamngatan
+goteborg 1183 Daltorpsgatan
+goteborg 1868 Djupedalsgatan
+goteborg 2365 Djurgårdsgatan
+goteborg 637 Kamomillvägen
+goteborg 2194 Fjällgatan
+goteborg 1886 Viktor Rydbergsgatan
+goteborg 3339 Sankt Pauligatan
+goteborg 2901 Holtermansgatan
+goteborg 3252 Skånegatan
+goteborg 2605 Litteraturgatan
+goteborg 3166 Viktor Rydbergsgatan
+goteborg 1851 Sisjöbäckens Väg
+goteborg 1484 Litteraturgatan
+goteborg 162 Stenhuggaregatan
+malmo 3214 Pildammsvägen
+malmo 245 Erikstorpsgatan
+malmo 1429 Köpenhamnsvägen
+malmo 1181 Bodekullsgatan
+malmo 657 Falsterbogatan
+malmo 1862 Tessins väg
+malmo 2439 Själlandstorget
+malmo 3101 Pildammsvägen
+malmo 793 Eriksdalsgatan
+malmo 2883 Getgatan
+malmo 907 Lönngatan
+malmo 148 Kronetorpsgatan
+malmo 1696 Zenithgatan
+malmo 1815 Sveagatan
+malmo 2780 Stora Trädgårdsgatan
+malmo 954 undefined
+malmo 2862 Rådmansgatan
+malmo 2749 Möllevångsgatan
+malmo 67 Gamla gatan
+malmo 2588 Västanväg
+malmo 1355 Carl Gustafs väg
+malmo 2598 Solbacksvägen
+malmo 409 Roslins väg
+malmo 3529 Barlastgatan
+malmo 1971 Kilian Zollsgatan
+malmo 2345 Jungmansgatan
+malmo 1559 Sorgenfrivägen
+malmo 2752 Marieholmsvägen
+malmo 1399 Adelgatan
+malmo 753 Norra Parkgatan
+malmo 1476 Östra Promenaden
+malmo 2483 Fabriksgatan
+malmo 813 Båstadsgatan
+malmo 1449 Norra Skolgatan
+malmo 2331 Rodergatan
+malmo 425 Regementsgatan
+malmo 433 Zenithgatan
+malmo 2046 Sankt Pauli Kyrkogata
+malmo 1707 Osbygatan
+malmo 757 Sofielundsvägen
+malmo 110 Major Nilssonsgatan
+malmo 1546 Sveagatan
+malmo 632 Roskildevägen
+malmo 2000 Möllevångsgatan
+malmo 1239 Ola Hanssonsgatan
+malmo 2289 Järnvägsgatan
+malmo 779 Simrishamnsgatan
+malmo 3357 Vilebovägen
+malmo 348 Tycho Brahegatan
+malmo 522 Exercisgatan
+malmo 349 Roddaregatan
+malmo 3563 Bellevuevägen
+malmo 3013 Falsterbogatan
+malmo 109 Major Nilssonsgatan
+malmo 3173 Skvadronsgatan
+malmo 3477 Navigationsgatan
+malmo 2704 Kalkstensvägen
+malmo 2731 Celsiusgatan
+malmo 1267 Uddeholmsgatan
+malmo 220 Filaregatan

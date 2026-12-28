@@ -2685,3 +2685,9 @@ test('a motorhome bay with its own "Parkering är dock tillåten under högst" r
   assert.deepEqual(r.limits, [{ a: 0, b: 1440, max: 4320 }]);
   assert.ok(r.unread.some((u) => /i första hand/.test(u)));
 });
+
+test('"För rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen … gäller bestämmelserna om avgifter" is read as no rule, also with the "kap." full stop inside (weekly run 28 Dec: Uppsala Wallingatan stayed unread, kept the register\'s disabled bay and lost Saturday\'s fee)', () => {
+  const r = parseRegulation(wrap('1 § På markerad sträcka på X enligt bifogad kartbild, får fordon parkeras. 2 § Avgift ska betalas för parkering enligt 1§. Avgiftsplikten gäller vardagar mellan klockan 08.00 och 24.00. 4 § För rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen eller rörelsehindrad med utländskt parkeringstillstånd som ger samma rätt att parkera gäller bestämmelserna om avgifter för parkering i Uppsala kommuns lokala trafikföreskrifter (0380 2017:300) om parkeringsavgift.'));
+  assert.deepEqual(r.unread, []); assert.equal(r.reserved, false); assert.equal(r.permitted, true);
+  assert.deepEqual(r.feeWindows, [{ dt: ['vardag', 'fore'], a: 480, b: 1440 }]);
+});

@@ -1,7 +1,7 @@
 // Shared pipeline helpers (cities/rdt-lib.mjs). Texts are shortened from real ones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { endDay, plainWholeRule, tableForTextRate } from '../rdt-lib.mjs';
+import { endDay, plainWholeRule, tableForTextRate, carsPermitted } from '../rdt-lib.mjs';
 
 test('a regulation that ends at a clock time holds through that day: the line\'s end is the day after (sweep wave 1: Uppsala Geijersgatan)', () => {
   const body = 'På de delar av Geijersgatan som anges i kartan får fordon inte stannas eller\nparkeras.\n\nDessa föreskrifter träder i kraft den 5 oktober 2026 klockan 07:00 och upphör att gälla den 27\nnovember 2026 klockan 16:00.';
@@ -407,4 +407,10 @@ test('a vehicle bay beside a permission with an unread sentence goes grey (daily
   assert.equal(reservedVehicleBesidePermission({ ...r, reservedFor: 'rörelsehindrade' }), false);
   assert.equal(reservedVehicleBesidePermission({ ...r, unread: [] }), false);
   assert.equal(reservedVehicleBesidePermission({ ...r, otherAllowed: true }), false);
+});
+
+test('carsPermitted: a disabled sentence about fees with "13 kap. 8 §" inside counts as a fee note, not a reservation (weekly run 28 Dec: Uppsala Wallingatan 0380 2017-340)', () => {
+  const body = 'Uppsala kommun föreskriver med stöd av 10 kap. 1 § trafikförordningen (1998:1276) följande. 1 § På markerad sträcka på Wallingatan enligt bifogad kartbild, får fordon parkeras. 2 § Avgift ska betalas för parkering enligt 1§. Avgiftsplikten gäller vardagar mellan klockan 08.00 och 24.00. 4 § För rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen eller rörelsehindrad med utländskt parkeringstillstånd som ger samma rätt att parkera gäller bestämmelserna om avgifter för parkering i Uppsala kommuns lokala trafikföreskrifter (0380 2017:300) om parkeringsavgift. Denna författning träder i kraft den 1 juni 2017.';
+  assert.equal(carsPermitted(body, 'rörelsehindrade'), true);
+  assert.equal(carsPermitted(body.replace('För rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen eller rörelsehindrad med utländskt parkeringstillstånd som ger samma rätt att parkera gäller bestämmelserna om avgifter för parkering i Uppsala kommuns lokala trafikföreskrifter (0380 2017:300) om parkeringsavgift.', 'Platsen är reserverad för rörelsehindrad med parkeringstillstånd enligt 13 kap. 8 § trafikförordningen.'), 'rörelsehindrade'), false);
 });
