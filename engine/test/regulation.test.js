@@ -2599,3 +2599,15 @@ test('an unread ban sentence qualifying the permission is flagged so the line go
   const b = parseRegulation('följande. På Slottsgatan får fordon parkeras mot avgift. Parkering är dock förbjuden onsdag klockan 08.00 - 12.00.');
   assert.deepEqual([b.banUnread, b.unread], [undefined, []]);
 });
+
+test('a disabled-only bay with "Parkering är dock tillåten under högst 2 tim": the city record\'s open hours for every car are dropped (weekly run 28 Dec: Stockholm Fjällgatan 0180 2018-04541)', () => {
+  const body = wrap('På markerad sträcka mellan 0 och 6 meter på Fjällgatans södra sida enligt kartbild får endast fordon med rörelsehindrade som är innehavare av parkeringstillstånd enligt 13 kap. 8 § trafikförordningen (1998:1276) och utländskt parkeringstillstånd som ger samma rätt att parkera parkeras mot avgift vardagar utom vardag före sön- och helgdag, vardag före sön- och helgdag och sön- och helgdag. Parkering är dock tillåten under högst 2 tim i följd vardagar utom vardag före sön- och helgdag klockan 07.00 - 19.00 och vardag före sön- och helgdag klockan 11.00 - 17.00. Avgiftsplikten gäller vardagar utom vardag före sön- och helgdag klockan 07.00 - 19.00 och vardag före sön- och helgdag klockan 11.00 - 17.00.');
+  const seg = applyRegulation({ t: 3, v: 'rörelsehindrade', o: [{ dt: ['vardag'], a: 420, b: 1140, max: 120 }] }, { body, to: null }, '2026-12-28');
+  assert.equal(seg.v, 'rörelsehindrade'); assert.equal(seg.o, undefined);
+});
+
+test('a motorcycle bay with "Övrig tid får fordon parkeras" keeps its open hours', () => {
+  const body = wrap('På Xgatan får endast motorcykel parkeras vardagar utom vardag före sön- och helgdag klockan 07.00 - 19.00. Övrig tid får fordon parkeras.');
+  const seg = applyRegulation({ t: 3, v: 'motorcykel', o: [{ dt: ['fore'], a: 0, b: 1440 }] }, { body, to: null }, '2026-12-28');
+  assert.ok(seg.o && seg.o.length);
+});

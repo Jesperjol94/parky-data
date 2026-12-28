@@ -1419,6 +1419,9 @@ export function applyRegulation(seg, rec, today) {
   } else if (r.reserved) {
     // the city data sometimes lacks the vehicle ("får endast beskickningsfordon parkeras" with a plain record): reserve the curb
     if (!seg.v) { seg.v = r.reservedFor || 'reserverad'; seg.rx = 1; }
+    // "får endast fordon med rörelsehindrade … parkeras … Parkering är dock tillåten under högst 2 tim i följd vardagar … 07.00 - 19.00": the limit is the permit
+    // holders'; the city's records give it as hours when every car may park (o), which the text never grants (weekly run 28 Dec: Fjällgatan, Brahegatan, 16 bays)
+    if (seg.o && r.reservedFor === 'rörelsehindrade' && !r.otherAllowed && !r.reservedWindows.length && !r.reservedSeason) { delete seg.o; seg.rx = 1; }
     // "Only motorcycles 1 April – 30 September. Other times vehicles may park": ordinary cars may park outside that season.
     if (r.otherAllowed && r.reservedSeason) { seg.o = [{ a: 0, b: 1440, m: complement(r.reservedSeason) }]; seg.rx = 1; }
     // "Only motorcycles weekdays 07–19 … Other times vehicles may park" (Alströmergatan, owner mail 15 Oct): cars may park outside the reserved hours.
